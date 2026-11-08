@@ -22,9 +22,10 @@ import {
 	type PropsWithChildren,
 } from 'react'
 import { cn } from '../common/cn'
+import PlanetAsset from '../assets/PlanetAsset'
 import { StarRoleIcon } from '../common/StarRoleIcon'
 import starScale from '../common/starScale'
-import type { StarRole, Todo as TodoType, WayfinderMeta } from '../db'
+import type { StarRole, Todo as TodoType, Visit, WayfinderMeta } from '../db'
 import { useDebug } from '../useDebug'
 
 function isIosPlatform(): boolean {
@@ -36,7 +37,10 @@ export const TodoListItem = forwardRef<
 	PropsWithChildren<
 		{
 			starRole?: StarRole
-			todo: TodoType & Partial<WayfinderMeta>
+			todo: TodoType &
+				Partial<WayfinderMeta> & {
+					visits?: Visit[] | true
+				}
 			isPickedForToday?: boolean
 			isPlanningMode?: boolean
 			onCompletionChange: ComponentProps<typeof IonCheckbox>['onIonChange']
@@ -58,6 +62,11 @@ export const TodoListItem = forwardRef<
 ) {
 	const [debug] = useDebug()
 	const isIos = isIosPlatform()
+	const visitCount = Array.isArray(todo.visits)
+		? todo.visits.length
+		: todo.visits === true
+			? 1
+			: 0
 
 	return (
 		<div
@@ -87,6 +96,20 @@ export const TodoListItem = forwardRef<
 						event.stopPropagation()
 					}}
 					onIonChange={onCompletionChange}
+				/>
+				<PlanetAsset
+					slot="start"
+					className="mr-2"
+					size={28}
+					todo={{
+						id: todo.id,
+						title: todo.title,
+						starPoints,
+						starRole: todo.starRole,
+					}}
+					starRole={starRole}
+					visitCount={visitCount}
+					hudMode="productivity"
 				/>
 				{starPoints ? (
 					<span
@@ -192,6 +215,12 @@ export function TodoCard({
 		>
 			<IonCardHeader className="min-w-0 px-3 py-2">
 				<IonCardTitle className="flex h-5 min-w-0 items-center gap-2 text-sm leading-5">
+					<PlanetAsset
+						size={22}
+						className="shrink-0"
+						todo={todo}
+						hudMode="productivity"
+					/>
 					{starPoints !== undefined && (
 						<span
 							className={cn(
