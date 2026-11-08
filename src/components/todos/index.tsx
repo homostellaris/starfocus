@@ -62,11 +62,6 @@ export const TodoListItem = forwardRef<
 ) {
 	const [debug] = useDebug()
 	const isIos = isIosPlatform()
-	const visitCount = Array.isArray(todo.visits)
-		? todo.visits.length
-		: todo.visits === true
-			? 1
-			: 0
 
 	return (
 		<div
@@ -108,8 +103,6 @@ export const TodoListItem = forwardRef<
 						starRole: todo.starRole,
 					}}
 					starRole={starRole}
-					visitCount={visitCount}
-					hudMode="productivity"
 				/>
 				{starPoints ? (
 					<span
@@ -219,7 +212,6 @@ export function TodoCard({
 						size={22}
 						className="shrink-0"
 						todo={todo}
-						hudMode="productivity"
 					/>
 					{starPoints !== undefined && (
 						<span

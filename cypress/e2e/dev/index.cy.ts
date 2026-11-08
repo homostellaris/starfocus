@@ -20,11 +20,8 @@ it('navigates from developer hub to theme showcase and component catalog', () =>
 	cy.get('a[href="/dev/components/sync-status"]').should('exist')
 
 	cy.visit('/dev')
-	cy.contains('Open Procedural Assets Lab').click()
-	cy.url().should('include', '/dev/assets')
-	cy.contains('Procedural Game-Friendly Visual Assets Laboratory', {
-		timeout: 15000,
-	}).should('be.visible')
+	cy.get('a[href="/dev/components/celestial-body"]').should('exist')
+	cy.get('a[href="/dev/components/starship"]').should('exist')
 })
 
 it('opens a component workbench with presets, expandable sheet controls, popover, and back navigation', () => {

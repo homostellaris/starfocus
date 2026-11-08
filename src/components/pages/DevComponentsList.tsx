@@ -185,15 +185,31 @@ const CATALOG_ITEMS: ComponentCatalogItem[] = [
 		],
 	},
 	{
-		key: 'procedural-assets',
-		title: 'Procedural Visual Assets & Modular Ships',
-		subtitle: 'Deterministic 128×128 Todo Planets & Paper-Doll Spacecraft',
+		key: 'celestial-body',
+		title: 'Celestial Body',
+		subtitle: 'Procedural Todo Planets, Stars & Black Holes',
 		description:
-			'Generates cached 128×128 offscreen bitmap celestial bodies seeded by todo.id with 4×4 Bayer dithering, biome palettes, and 5-layer modular spacecraft assembly.',
+			'Deterministic 128×128 celestial bodies seeded by todo ID, tiered by Fibonacci Star Points (1pt Asteroid → 2pt Dwarf Planet → 3pt Medium Planet → 5pt Gas Giant → 8pt Star → 13pt Black Hole), and themed by Star Role.',
 		icon: planetSharp,
 		iconColor: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
 		badge: 'Procedural',
-		tags: ['Simplex Noise', 'Bayer Dither', 'Paper-Doll Sockets', '128x128 Cache'],
+		tags: ['Fibonacci 1-13', 'Simplex Noise', 'Bayer Dither', 'Star Roles'],
+	},
+	{
+		key: 'starship',
+		title: 'Starship',
+		subtitle: 'Selectable Spacecraft Models, Skins & Slingshot Launch',
+		description:
+			'High-craft birds-eye spacecraft renderer with whole selectable ship hulls (Vanguard, Phantom, Helios, Atlas, Valkyrie), custom paint skins, animated ion thrusters, and interactive slingshot launch physics.',
+		icon: rocketSharp,
+		iconColor: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+		badge: 'Spacecraft',
+		tags: [
+			'Whole Ships',
+			'Skins & Themes',
+			'Thruster Plumes',
+			'Slingshot Physics',
+		],
 	},
 ]
 
