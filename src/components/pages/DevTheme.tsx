@@ -13,15 +13,30 @@ import {
 	IonButton,
 } from '@ionic/react'
 import {
+	checkmarkOutline,
 	colorPaletteSharp,
+	copyOutline,
+	planetSharp,
+	rocketSharp,
 	sparklesSharp,
 	textSharp,
-	planetSharp,
-	copyOutline,
-	checkmarkOutline,
 } from 'ionicons/icons'
 import { useState } from 'react'
+import ModularStarship from '../assets/ModularStarship'
+import PlanetAsset from '../assets/PlanetAsset'
+import {
+	CELESTIAL_CLASS_LABELS,
+	resolveCelestialClass,
+} from '../assets/planetGenerator'
+import { SHIP_ARCHETYPE_LIST, SHIP_CATALOG } from '../assets/shipAssembler'
 import { Header } from '../common/Header'
+import {
+	STAR_POINTS_THEMES,
+	STAR_POINTS_THEME_IDS,
+	STAR_POINT_TIERS,
+	type StarPointTier,
+	useStarPointsTheme,
+} from '../theme/starPointsThemes'
 
 interface ColorToken {
 	name: string
@@ -31,51 +46,14 @@ interface ColorToken {
 	textColor?: string
 }
 
-const STAR_POINT_COLORS: ColorToken[] = [
-	{
-		name: '1 Star Point',
-		variable: '--star-1',
-		hex: '#ff7878',
-		description: 'Initial entry tasks, quick habits, low friction items.',
-		textColor: '#000000',
-	},
-	{
-		name: '2 Star Points',
-		variable: '--star-2',
-		hex: '#f77baf',
-		description: 'Minor focused tasks, short errands, 15-minute bursts.',
-		textColor: '#000000',
-	},
-	{
-		name: '3 Star Points',
-		variable: '--star-3',
-		hex: '#5fbff7',
-		description: 'Standard work units, half-hour commits, daily priorities.',
-		textColor: '#000000',
-	},
-	{
-		name: '5 Star Points',
-		variable: '--star-5',
-		hex: '#e04573',
-		description:
-			'Deep focus milestones, multi-step sub-goals, core deliverables.',
-		textColor: '#ffffff',
-	},
-	{
-		name: '8 Star Points',
-		variable: '--star-8',
-		hex: '#2068ef',
-		description: 'Major project milestones, significant creative output.',
-		textColor: '#ffffff',
-	},
-	{
-		name: '13 Star Points',
-		variable: '--star-13',
-		hex: '#9a7bf7',
-		description: 'Epic space journeys, transformative life achievements.',
-		textColor: '#000000',
-	},
-]
+const STAR_POINT_DESCRIPTIONS: Record<StarPointTier, string> = {
+	1: '1pt Asteroid — Quick habits, initial entry tasks, low-friction items.',
+	2: '2pt Dwarf Planet — Minor focused tasks, short errands, 15-minute bursts.',
+	3: '3pt Medium Planet — Standard work units, half-hour commits, daily priorities.',
+	5: '5pt Gas Giant — Deep focus milestones, multi-step sub-goals, core deliverables.',
+	8: '8pt Star — Major project milestones, significant creative output.',
+	13: '13pt Black Hole — Epic space journeys, transformative achievements.',
+}
 
 const SEMANTIC_COLORS: ColorToken[] = [
 	{
@@ -124,9 +102,10 @@ const SEMANTIC_COLORS: ColorToken[] = [
 
 export default function DevTheme() {
 	const [copiedColor, setCopiedColor] = useState<string | null>(null)
+	const { themeId, theme, setThemeId } = useStarPointsTheme()
 
 	const copyToClipboard = (text: string) => {
-		navigator.clipboard.writeText(text)
+		navigator.clipboard?.writeText(text)
 		setCopiedColor(text)
 		setTimeout(() => setCopiedColor(null), 2000)
 	}
@@ -155,76 +134,205 @@ export default function DevTheme() {
 							StarFocus Theme & Palettes
 						</h1>
 						<p className="mt-1 text-sm text-neutral-400">
-							Inspect color variables, Fibonacci progression hues, custom Honk
-							font palettes, and cosmic design tokens.
+							Experiment with whole-app Star Point theme palettes. Switching a
+							theme updates the 1–13 Star Point color scale, every celestial
+							body’s primary hue, and the starship fleet livery across the app.
 						</p>
 					</div>
 
-					{/* Section 1: Star Points Progression Colors */}
-					<section className="mb-10">
+					{/* Interactive Whole-App Theme Switcher */}
+					<section
+						className="mb-10"
+						data-testid="app-theme-selector"
+					>
+						<div className="mb-4 flex items-center justify-between gap-2">
+							<div className="flex items-center gap-2">
+								<IonIcon
+									icon={sparklesSharp}
+									className="text-sky-400"
+								/>
+								<h2 className="text-lg font-bold text-white">
+									Whole-App Cosmic Theme Palette
+								</h2>
+							</div>
+							<IonBadge color="primary">{theme.name}</IonBadge>
+						</div>
+						<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+							{STAR_POINTS_THEME_IDS.map(candidateId => {
+								const candidate = STAR_POINTS_THEMES[candidateId]
+								const isSelected = candidateId === themeId
+								return (
+									<button
+										key={candidateId}
+										type="button"
+										data-testid={`theme-card-${candidateId}`}
+										onClick={() => setThemeId(candidateId)}
+										className={`flex flex-col justify-between gap-3 rounded-xl border p-4 text-left transition-all ${
+											isSelected
+												? 'border-sky-400 bg-sky-500/10 shadow-lg'
+												: 'border-neutral-800 bg-neutral-900/90 hover:border-neutral-700'
+										}`}
+									>
+										<div>
+											<div className="flex items-center justify-between gap-2">
+												<span className="text-sm font-bold text-white">
+													{candidate.name}
+												</span>
+												{isSelected && (
+													<span className="rounded bg-sky-500/20 px-2 py-0.5 font-mono text-[10px] text-sky-300">
+														Active
+													</span>
+												)}
+											</div>
+											<p className="mt-0.5 text-[11px] text-neutral-400">
+												{candidate.subtitle}
+											</p>
+										</div>
+										<div className="flex items-center gap-1.5 pt-1">
+											{STAR_POINT_TIERS.map(tier => (
+												<div
+													key={tier}
+													className="flex-1 h-5 rounded-md border border-white/15 flex items-center justify-center font-mono text-[10px] font-bold text-black/80"
+													style={{
+														backgroundColor: candidate.starColors[tier],
+													}}
+													title={`${tier} pts: ${candidate.starColors[tier]}`}
+												>
+													{tier}
+												</div>
+											))}
+										</div>
+									</button>
+								)
+							})}
+						</div>
+					</section>
+
+					{/* Section 1: Star Points Progression Colors & Celestial Bodies */}
+					<section
+						className="mb-10"
+						data-testid="theme-star-points-scale"
+					>
 						<div className="mb-4 flex items-center gap-2">
 							<IonIcon
-								icon={sparklesSharp}
+								icon={planetSharp}
 								className="text-amber-400"
 							/>
 							<h2 className="text-lg font-bold text-white">
-								Star Point Progression Hierarchy
+								Star Point Progression Hierarchy & Celestial Bodies
 							</h2>
-							<IonBadge color="secondary">Fibonacci Scale</IonBadge>
+							<IonBadge color="secondary">1 – 13 pts</IonBadge>
 						</div>
 						<p className="mb-4 text-xs text-neutral-400">
-							Each todo’s Fibonacci point weight maps to a specialized cosmic
-							hue to visually indicate difficulty and impact.
+							Each Fibonacci Star Point tier has a distinct celestial body class
+							whose primary hue matches its Star Point color in the active theme
+							({theme.name}).
 						</p>
 						<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-							{STAR_POINT_COLORS.map(token => (
-								<IonCard
-									key={token.variable}
-									button
-									onClick={() => copyToClipboard(token.hex)}
-									className="m-0 border border-neutral-800 bg-neutral-900/90 transition hover:border-neutral-700"
-								>
-									<IonCardContent className="p-4">
-										<div className="mb-3 flex items-center justify-between">
-											<div
-												className="flex h-12 w-12 items-center justify-center rounded-xl shadow-lg font-mono text-sm font-bold"
-												style={{
-													backgroundColor: token.hex,
-													color: token.textColor,
-												}}
-											>
-												★ {token.name.split(' ')[0]}
+							{STAR_POINT_TIERS.map(tier => {
+								const hex = theme.starColors[tier]
+								const variable = `--star-${tier}`
+								const celestialClass = resolveCelestialClass(tier)
+								return (
+									<IonCard
+										key={variable}
+										button
+										onClick={() => copyToClipboard(hex)}
+										className="m-0 border border-neutral-800 bg-neutral-900/90 transition hover:border-neutral-700"
+									>
+										<IonCardContent className="p-4">
+											<div className="mb-3 flex items-center justify-between">
+												<div className="flex items-center gap-3">
+													<PlanetAsset
+														todo={{
+															id: `theme-preview-${tier}`,
+															title: `${tier} Star Points`,
+															starPoints: tier,
+														}}
+														themeId={themeId}
+														size={56}
+													/>
+													<div
+														className="flex h-10 w-10 items-center justify-center rounded-xl shadow-lg font-mono text-xs font-bold text-black"
+														style={{
+															backgroundColor: hex,
+														}}
+													>
+														★ {tier}
+													</div>
+												</div>
+												<IonButton
+													fill="clear"
+													size="small"
+													color={copiedColor === hex ? 'success' : 'medium'}
+													className="m-0 font-mono text-xs"
+													onClick={e => {
+														e.stopPropagation()
+														copyToClipboard(hex)
+													}}
+												>
+													<IonIcon
+														slot="start"
+														icon={
+															copiedColor === hex
+																? checkmarkOutline
+																: copyOutline
+														}
+													/>
+													<span>{hex}</span>
+												</IonButton>
 											</div>
-											<IonButton
-												fill="clear"
-												size="small"
-												color={copiedColor === token.hex ? 'success' : 'medium'}
-												className="m-0 font-mono text-xs"
-												onClick={e => {
-													e.stopPropagation()
-													copyToClipboard(token.hex)
-												}}
-											>
-												<IonIcon
-													slot="start"
-													icon={
-														copiedColor === token.hex
-															? checkmarkOutline
-															: copyOutline
-													}
-												/>
-												<span>{token.hex}</span>
-											</IonButton>
-										</div>
-										<h3 className="font-semibold text-white">{token.name}</h3>
-										<p className="font-mono text-xs text-neutral-500">
-											{token.variable}
-										</p>
-										<p className="mt-2 text-xs text-neutral-400">
-											{token.description}
-										</p>
-									</IonCardContent>
-								</IonCard>
+											<h3 className="font-semibold text-white">
+												{tier} {tier === 1 ? 'Star Point' : 'Star Points'} •{' '}
+												{CELESTIAL_CLASS_LABELS[celestialClass]}
+											</h3>
+											<p className="font-mono text-xs text-neutral-500">
+												{variable}
+											</p>
+											<p className="mt-2 text-xs text-neutral-400">
+												{STAR_POINT_DESCRIPTIONS[tier]}
+											</p>
+										</IonCardContent>
+									</IonCard>
+								)
+							})}
+						</div>
+					</section>
+
+					{/* Coordinated Starship Fleet Preview */}
+					<section
+						className="mb-10"
+						data-testid="theme-starship-preview"
+					>
+						<div className="mb-4 flex items-center gap-2">
+							<IonIcon
+								icon={rocketSharp}
+								className="text-cyan-400"
+							/>
+							<h2 className="text-lg font-bold text-white">
+								Coordinated Starship Livery ({theme.shipPalette.name})
+							</h2>
+							<IonBadge color="tertiary">{theme.name}</IonBadge>
+						</div>
+						<p className="mb-4 text-xs text-neutral-400">
+							{theme.shipPalette.tagline}
+						</p>
+						<div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+							{SHIP_ARCHETYPE_LIST.map(hullId => (
+								<div
+									key={hullId}
+									className="flex flex-col items-center gap-2 rounded-xl border border-neutral-800 bg-neutral-900/90 p-4"
+								>
+									<ModularStarship
+										loadout={{ hullArchetype: hullId }}
+										themeId={themeId}
+										size={68}
+										thrusterFrame={1}
+									/>
+									<span className="text-xs font-medium text-neutral-200 text-center">
+										{SHIP_CATALOG[hullId].name}
+									</span>
+								</div>
 							))}
 						</div>
 					</section>

@@ -26,6 +26,7 @@ import PlanetAsset from '../assets/PlanetAsset'
 import { StarRoleIcon } from '../common/StarRoleIcon'
 import starScale from '../common/starScale'
 import type { StarRole, Todo as TodoType, Visit, WayfinderMeta } from '../db'
+import { useStarPointsTheme } from '../theme/starPointsThemes'
 import { useDebug } from '../useDebug'
 
 function isIosPlatform(): boolean {
@@ -62,6 +63,7 @@ export const TodoListItem = forwardRef<
 ) {
 	const [debug] = useDebug()
 	const isIos = isIosPlatform()
+	const { themeId } = useStarPointsTheme()
 
 	return (
 		<div
@@ -96,13 +98,12 @@ export const TodoListItem = forwardRef<
 					slot="start"
 					className="mr-2"
 					size={28}
+					themeId={themeId}
 					todo={{
 						id: todo.id,
 						title: todo.title,
 						starPoints,
-						starRole: todo.starRole,
 					}}
-					starRole={starRole}
 				/>
 				{starPoints ? (
 					<span
@@ -187,6 +188,7 @@ export function TodoCard({
 	isPickedForToday?: boolean
 	isPlanningMode?: boolean
 } & ComponentProps<typeof IonCard>) {
+	const { themeId } = useStarPointsTheme()
 	const starPoints =
 		typeof todo.starPoints === 'number' &&
 		Number.isFinite(todo.starPoints) &&
@@ -211,6 +213,7 @@ export function TodoCard({
 					<PlanetAsset
 						size={22}
 						className="shrink-0"
+						themeId={themeId}
 						todo={todo}
 					/>
 					{starPoints !== undefined && (
