@@ -347,6 +347,11 @@ export const TodoLists = ({
 		logLimit,
 	)
 
+	const journeyTodos = useMemo(() => {
+		if (!data) return []
+		const logTodos = logGroups.flatMap(group => group.todos)
+		return [...logTodos, ...todayGroup.todos, ...data.wayfinder]
+	}, [data, logGroups, todayGroup.todos])
 	const nextTodo = useRef<HTMLIonItemElement>(null)
 	const {
 		nextTodo: {
@@ -598,6 +603,8 @@ export const TodoLists = ({
 						<Journey
 							commonAncestor={contentRef}
 							onLaunchArcade={handleLaunchArcade}
+							todos={journeyTodos}
+							activeTodoId={data?.wayfinder?.[0]?.id}
 						/>
 					</IonCol>
 					<IonCol
