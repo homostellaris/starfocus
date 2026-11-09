@@ -63,7 +63,6 @@ export const TodoListItem = forwardRef<
 ) {
 	const [debug] = useDebug()
 	const isIos = isIosPlatform()
-	const { themeId } = useStarPointsTheme()
 
 	return (
 		<div
@@ -93,17 +92,6 @@ export const TodoListItem = forwardRef<
 						event.stopPropagation()
 					}}
 					onIonChange={onCompletionChange}
-				/>
-				<PlanetAsset
-					slot="start"
-					className="mr-2"
-					size={28}
-					themeId={themeId}
-					todo={{
-						id: todo.id,
-						title: todo.title,
-						starPoints,
-					}}
 				/>
 				{starPoints ? (
 					<span
