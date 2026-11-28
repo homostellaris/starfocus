@@ -21,7 +21,7 @@ test('renders both vertical trajectory line layers with default chill gradient a
 	expect(html).toContain('h-full w-[2px]')
 	expect(html).toContain('top-0 bottom-0 right-[27px] min-h-full')
 	expect(html).toContain('shadow-cyan-500/80')
-	expect(html).toContain('translate(0, calc(calc(100% - 140px) * -1))')
+	expect(html).toContain('top:0;height:148px')
 })
 
 test('supports horizontal orientation', () => {
@@ -32,6 +32,7 @@ test('supports horizontal orientation', () => {
 
 	expect(html).toContain('w-full h-[2px]')
 	expect(html).not.toContain('h-full w-[2px]')
+	expect(html).toContain('left:0;width:78px')
 })
 
 test('positions active trail for long scrolling list offsets', () => {
@@ -39,7 +40,7 @@ test('positions active trail for long scrolling list offsets', () => {
 		currentPosition: 2400,
 	})
 
-	expect(html).toContain('translate(0, calc(calc(100% - 2420px) * -1))')
+	expect(html).toContain('top:0;height:2428px')
 })
 
 test('defaults currentPosition to zero when omitted', () => {
@@ -47,7 +48,7 @@ test('defaults currentPosition to zero when omitted', () => {
 		currentPosition: undefined as unknown as number,
 	})
 
-	expect(html).toContain('translate(0, calc(calc(100% - 20px) * -1))')
+	expect(html).toContain('top:0;height:28px')
 })
 
 test('handles negative currentPosition without throwing', () => {
@@ -55,5 +56,5 @@ test('handles negative currentPosition without throwing', () => {
 		currentPosition: -10,
 	})
 
-	expect(html).toContain('translate(0, calc(calc(100% - 10px) * -1))')
+	expect(html).toContain('top:0;height:18px')
 })

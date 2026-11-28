@@ -75,11 +75,11 @@ it('positions the starship at the next todo offset', () => {
 		<JourneyHarness nextTodoPosition={{ top: 200, height: 56 }} />,
 	)
 	const starship = container.querySelector('#starship')
-	expect(starship?.getAttribute('style')).toContain('translateY(232px)')
+	expect(starship?.getAttribute('style')).toContain('translate(0px, 232px)')
 })
 
 it('resets starship position to zero when there is no next todo', () => {
 	const { container } = render(<JourneyHarness nextTodoPosition={null} />)
 	const starship = container.querySelector('#starship')
-	expect(starship?.getAttribute('style')).toContain('translateY(0px)')
+	expect(starship?.getAttribute('style')).toContain('translate(0px, 0px)')
 })
