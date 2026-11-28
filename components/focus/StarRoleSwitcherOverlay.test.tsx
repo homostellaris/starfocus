@@ -1,10 +1,21 @@
 import { expect, test } from 'bun:test'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { StarRole } from '../db'
+import type { StarRole, StarRoleGroup } from '../db'
 import { type Mode, MoodProvider } from '../mood/MoodContext'
 import StarRoleSwitcherOverlay from './StarRoleSwitcherOverlay'
 import { buildOrderedStarRoleTargets } from './starRoleSwipe'
+
+const sampleGroups: StarRoleGroup[] = [
+	{
+		id: 'group-family',
+		title: 'Family',
+	},
+	{
+		id: 'group-craft',
+		title: 'Craft',
+	},
+]
 
 const sampleRoles: StarRole[] = [
 	{
@@ -133,6 +144,92 @@ test('centers incoming Star Role with full opacity when swipe reaches completion
 	expect(html).toContain('translate3d(0px, 0, 0) scale(1)')
 })
 
+test('shows group title as eyebrow label for grouped roles while keeping All Roles and Star Role for ungrouped targets', () => {
+	const groupedRoles: StarRole[] = [
+		{
+			id: 'role-father',
+			title: 'Father',
+			description: 'Be present and playful',
+			starRoleGroupId: 'group-family',
+			icon: { type: 'ionicon', name: 'maleSharp' },
+		},
+		{
+			id: 'role-explorer',
+			title: 'Explorer',
+			description: 'Chart new territory',
+			icon: { type: 'ionicon', name: 'compassSharp' },
+		},
+	]
+	const groupedTargets = buildOrderedStarRoleTargets(
+		groupedRoles,
+		[
+			{ starRoleId: 'role-father', order: 0 },
+			{ starRoleId: 'role-explorer', order: 1 },
+		],
+		sampleGroups,
+	)
+
+	const fromAllToGroupedHtml = renderOverlay({
+		fromTarget: groupedTargets[0],
+		toTarget: groupedTargets[1],
+		targets: groupedTargets,
+		starRoleGroups: sampleGroups,
+	})
+	const [fromCardHtml, toCardAndRestHtml] = fromAllToGroupedHtml.split(
+		'data-testid="switcher-to-role"',
+	)
+
+	expect(fromCardHtml).toContain('All Roles')
+	expect(fromCardHtml).not.toContain('Family')
+	expect(toCardAndRestHtml).toContain('Family')
+	expect(toCardAndRestHtml).not.toContain('Star Role')
+	expect(toCardAndRestHtml.match(/aria-label=/g)).toHaveLength(3)
+
+	const fromGroupedToUngroupedHtml = renderOverlay({
+		fromTarget: groupedTargets[1],
+		toTarget: groupedTargets[2],
+		targets: groupedTargets,
+		activeTargetIndex: 1,
+		targetIndex: 2,
+		starRoleGroups: sampleGroups,
+	})
+	const [groupedFromCardHtml, ungroupedToCardHtml] =
+		fromGroupedToUngroupedHtml.split('data-testid="switcher-to-role"')
+
+	expect(groupedFromCardHtml).toContain('Family')
+	expect(groupedFromCardHtml).not.toContain('Star Role')
+	expect(ungroupedToCardHtml).toContain('Star Role')
+	expect(ungroupedToCardHtml).not.toContain('Family')
+})
+
+test('shows group title when starRoleGroups prop is passed even if targets were built without groups', () => {
+	const groupedRoles: StarRole[] = [
+		{
+			id: 'role-engineer',
+			title: 'Engineer',
+			starRoleGroupId: 'group-craft',
+			icon: { type: 'ionicon', name: 'rocketSharp' },
+		},
+	]
+	const targetsWithoutGroups = buildOrderedStarRoleTargets(groupedRoles, [
+		{ starRoleId: 'role-engineer', order: 0 },
+	])
+
+	const html = renderOverlay({
+		fromTarget: targetsWithoutGroups[0],
+		toTarget: targetsWithoutGroups[1],
+		targets: targetsWithoutGroups,
+		starRoleGroups: sampleGroups,
+	})
+	const [fromCardHtml, toCardHtml] = html.split(
+		'data-testid="switcher-to-role"',
+	)
+
+	expect(fromCardHtml).toContain('All Roles')
+	expect(toCardHtml).toContain('Craft')
+	expect(toCardHtml).not.toContain('Star Role')
+})
+
 test('renders nothing when isVisible is false', () => {
 	const html = renderOverlay({ isVisible: false })
 
@@ -147,6 +244,33 @@ test('handles missing fromTarget or toTarget gracefully without throwing', () =>
 	})
 
 	expect(html).toBe('')
+})
+
+test('falls back to Star Role when role references a group not present in starRoleGroups', () => {
+	const roleWithMissingGroup: StarRole[] = [
+		{
+			id: 'role-father',
+			title: 'Father',
+			starRoleGroupId: 'group-deleted',
+			icon: { type: 'ionicon', name: 'maleSharp' },
+		},
+	]
+	const targets = buildOrderedStarRoleTargets(
+		roleWithMissingGroup,
+		[{ starRoleId: 'role-father', order: 0 }],
+		sampleGroups,
+	)
+
+	const html = renderOverlay({
+		fromTarget: targets[0],
+		toTarget: targets[1],
+		targets,
+		starRoleGroups: sampleGroups,
+	})
+	const [, toCardHtml] = html.split('data-testid="switcher-to-role"')
+
+	expect(toCardHtml).toContain('Star Role')
+	expect(toCardHtml).not.toContain('group-deleted')
 })
 
 test('clamps out-of-bounds progress values cleanly when rendering', () => {
@@ -181,4 +305,33 @@ test('falls back to full opacity when closingOpacity is not finite', () => {
 
 	expect(html).toContain('opacity:1')
 	expect(html).not.toContain('NaN')
+})
+
+test('falls back to Star Role when the matching star role group has a blank title', () => {
+	const blankTitleGroups: StarRoleGroup[] = [
+		{ id: 'group-blank', title: '   ' },
+	]
+	const roleWithBlankGroup: StarRole[] = [
+		{
+			id: 'role-father',
+			title: 'Father',
+			starRoleGroupId: 'group-blank',
+			icon: { type: 'ionicon', name: 'maleSharp' },
+		},
+	]
+	const targets = buildOrderedStarRoleTargets(
+		roleWithBlankGroup,
+		[{ starRoleId: 'role-father', order: 0 }],
+		blankTitleGroups,
+	)
+
+	const html = renderOverlay({
+		fromTarget: targets[0],
+		toTarget: targets[1],
+		targets,
+		starRoleGroups: blankTitleGroups,
+	})
+	const [, toCardHtml] = html.split('data-testid="switcher-to-role"')
+
+	expect(toCardHtml).toContain('Star Role')
 })

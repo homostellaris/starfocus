@@ -1,4 +1,4 @@
-import type { StarRole } from '../db'
+import type { StarRole, StarRoleGroup } from '../db'
 
 export type StarRoleViewTarget =
 	| {
@@ -13,6 +13,7 @@ export type StarRoleViewTarget =
 			id: string
 			title: string
 			description?: string
+			groupTitle?: string
 			starRole: StarRole
 	  }
 
@@ -56,9 +57,13 @@ const FLICK_VELOCITY_THRESHOLD_PIXELS_PER_MILLISECOND = 0.35
 export function buildOrderedStarRoleTargets(
 	starRoles: StarRole[],
 	starRolesOrder: { starRoleId: string; order: number }[],
+	starRoleGroups: StarRoleGroup[] = [],
 ): StarRoleViewTarget[] {
 	const orderByRoleIdentifier = new Map(
 		starRolesOrder.map((entry) => [entry.starRoleId, entry.order]),
+	)
+	const groupTitleByIdentifier = new Map(
+		starRoleGroups.map((group) => [group.id, group.title]),
 	)
 
 	const resolveOrder = (starRole: StarRole) =>
@@ -69,15 +74,46 @@ export function buildOrderedStarRoleTargets(
 			resolveOrder(firstRole) - resolveOrder(secondRole),
 	)
 
-	const roleTargets: StarRoleViewTarget[] = sortedStarRoles.map((starRole) => ({
-		kind: 'role',
-		id: starRole.id,
-		title: starRole.title,
-		description: starRole.description,
-		starRole,
-	}))
+	const roleTargets: StarRoleViewTarget[] = sortedStarRoles.map((starRole) => {
+		const groupTitle = starRole.starRoleGroupId
+			? groupTitleByIdentifier.get(starRole.starRoleGroupId)
+			: undefined
+
+		return {
+			kind: 'role',
+			id: starRole.id,
+			title: starRole.title,
+			description: starRole.description,
+			...(groupTitle && groupTitle.trim().length > 0 ? { groupTitle } : {}),
+			starRole,
+		}
+	})
 
 	return [ALL_ROLES_TARGET, ...roleTargets]
+}
+
+export function resolveStarRoleEyebrowLabel(
+	target: StarRoleViewTarget,
+	starRoleGroups: StarRoleGroup[] = [],
+): string {
+	if (target.kind === 'all') {
+		return 'All Roles'
+	}
+
+	const groupIdentifier = target.starRole?.starRoleGroupId
+	if (!groupIdentifier) {
+		return 'Star Role'
+	}
+
+	const matchingGroup = starRoleGroups.find(
+		(group) => group.id === groupIdentifier,
+	)
+	const resolvedTitle = matchingGroup?.title ?? target.groupTitle
+	if (resolvedTitle && resolvedTitle.trim().length > 0) {
+		return resolvedTitle
+	}
+
+	return 'Star Role'
 }
 
 export function resolveCurrentTargetIndex(

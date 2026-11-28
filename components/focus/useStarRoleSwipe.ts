@@ -59,6 +59,7 @@ export function useStarRoleSwipe(starRoles: StarRole[] | undefined) {
 	const posthog = usePostHog()
 	const { activeStarRoles, allStarRolesActive, setActiveStarRoles } = useView()
 	const starRolesOrder = useLiveQuery(() => db.starRolesOrder.toArray())
+	const starRoleGroups = useLiveQuery(() => db.starRoleGroups.toArray())
 
 	const [overlayState, setOverlayState] = useState<StarRoleSwipeOverlayState>(
 		INITIAL_OVERLAY_STATE,
@@ -69,11 +70,19 @@ export function useStarRoleSwipe(starRoles: StarRole[] | undefined) {
 		() => starRolesOrder ?? [],
 		[starRolesOrder],
 	)
+	const resolvedStarRoleGroups = useMemo(
+		() => starRoleGroups ?? [],
+		[starRoleGroups],
+	)
 
 	const targets = useMemo(
 		() =>
-			buildOrderedStarRoleTargets(resolvedStarRoles, resolvedStarRolesOrder),
-		[resolvedStarRoles, resolvedStarRolesOrder],
+			buildOrderedStarRoleTargets(
+				resolvedStarRoles,
+				resolvedStarRolesOrder,
+				resolvedStarRoleGroups,
+			),
+		[resolvedStarRoles, resolvedStarRolesOrder, resolvedStarRoleGroups],
 	)
 
 	const currentTargetIndex = useMemo(
@@ -161,6 +170,7 @@ export function useStarRoleSwipe(starRoles: StarRole[] | undefined) {
 			targetIndex: overlayState.targetIndex,
 			viewportWidthPixels,
 			closingOpacity: overlayState.closingOpacity,
+			starRoleGroups: resolvedStarRoleGroups,
 		},
 	}
 }

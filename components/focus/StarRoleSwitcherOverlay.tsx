@@ -1,10 +1,12 @@
 'use client'
 
 import { StarRoleIcon } from '../common/StarRoleIcon'
+import type { StarRoleGroup } from '../db'
 import { type Mode, useMood } from '../mood/MoodContext'
 import {
 	calculateStarRoleTransitionFrame,
 	COMMIT_PROGRESS_THRESHOLD,
+	resolveStarRoleEyebrowLabel,
 	resolveStreakGradientDirection,
 	type StarRoleViewTarget,
 	type SwipeDirection,
@@ -74,6 +76,7 @@ export default function StarRoleSwitcherOverlay({
 	targetIndex,
 	viewportWidthPixels = 390,
 	closingOpacity = 1,
+	starRoleGroups = [],
 }: {
 	isVisible: boolean
 	fromTarget: StarRoleViewTarget | null
@@ -86,6 +89,7 @@ export default function StarRoleSwitcherOverlay({
 	targetIndex: number
 	viewportWidthPixels?: number
 	closingOpacity?: number
+	starRoleGroups?: StarRoleGroup[]
 }) {
 	const { mode } = useMood()
 
@@ -138,6 +142,7 @@ export default function StarRoleSwitcherOverlay({
 					direction={direction}
 					moodPalette={moodPalette}
 					role="outgoing"
+					starRoleGroups={starRoleGroups}
 					target={fromTarget}
 					testIdentifier="switcher-from-role"
 					transform={frame.outgoing}
@@ -146,6 +151,7 @@ export default function StarRoleSwitcherOverlay({
 					direction={direction}
 					moodPalette={moodPalette}
 					role="incoming"
+					starRoleGroups={starRoleGroups}
 					target={toTarget}
 					testIdentifier="switcher-to-role"
 					transform={frame.incoming}
@@ -207,6 +213,7 @@ function RoleEmblemCard({
 	direction,
 	moodPalette,
 	role,
+	starRoleGroups,
 	testIdentifier,
 }: {
 	target: StarRoleViewTarget
@@ -214,12 +221,14 @@ function RoleEmblemCard({
 	direction: SwipeDirection
 	moodPalette: OverlayMoodPalette
 	role: 'outgoing' | 'incoming'
+	starRoleGroups: StarRoleGroup[]
 	testIdentifier: string
 }) {
 	const isIncoming = role === 'incoming'
 	const streakSideClass =
 		direction === 'next' ? 'left-full ml-3' : 'right-full mr-3'
 	const streakGradientDirection = resolveStreakGradientDirection(direction)
+	const eyebrowLabel = resolveStarRoleEyebrowLabel(target, starRoleGroups)
 
 	return (
 		<div
@@ -273,7 +282,7 @@ function RoleEmblemCard({
 			<span
 				className={`mb-1.5 font-mono text-[11px] font-semibold tracking-[0.26em] uppercase ${moodPalette.subtitleClass}`}
 			>
-				{target.kind === 'all' ? 'All Roles' : 'Star Role'}
+				{eyebrowLabel}
 			</span>
 
 			<h2

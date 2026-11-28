@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import type { StarRole } from '../db'
+import type { StarRole, StarRoleGroup } from '../db'
 import {
 	buildOrderedStarRoleTargets,
 	calculateStarRoleTransitionFrame,
@@ -8,6 +8,7 @@ import {
 	resolveAdjacentTarget,
 	resolveCurrentTargetIndex,
 	resolveHomeHeaderTitle,
+	resolveStarRoleEyebrowLabel,
 	resolveTargetActiveStarRoles,
 	shouldCommitSwipe,
 } from './starRoleSwipe'
@@ -140,6 +141,43 @@ test('buildOrderedStarRoleTargets iterates only All and individual star roles, s
 	)
 })
 
+test('resolveStarRoleEyebrowLabel returns All Roles for All, group title for grouped roles, and Star Role for ungrouped roles', () => {
+	const starRoleGroups: StarRoleGroup[] = [
+		{ id: 'group-family', title: 'Family' },
+		{ id: 'group-craft', title: 'Craft' },
+	]
+	const roles: StarRole[] = [
+		{
+			id: 'role-father',
+			title: 'Father',
+			starRoleGroupId: 'group-family',
+			icon: { type: 'ionicon', name: 'maleSharp' },
+		},
+		{
+			id: 'role-explorer',
+			title: 'Explorer',
+			icon: { type: 'ionicon', name: 'compassSharp' },
+		},
+	]
+	const targets = buildOrderedStarRoleTargets(
+		roles,
+		[
+			{ starRoleId: 'role-father', order: 0 },
+			{ starRoleId: 'role-explorer', order: 1 },
+		],
+		starRoleGroups,
+	)
+
+	expect(resolveStarRoleEyebrowLabel(targets[0], starRoleGroups)).toBe(
+		'All Roles',
+	)
+	expect(resolveStarRoleEyebrowLabel(targets[1], starRoleGroups)).toBe('Family')
+	expect(resolveStarRoleEyebrowLabel(targets[1])).toBe('Family')
+	expect(resolveStarRoleEyebrowLabel(targets[2], starRoleGroups)).toBe(
+		'Star Role',
+	)
+})
+
 test('resolveHomeHeaderTitle returns current star role title or All when all roles are active', () => {
 	const targets = buildOrderedStarRoleTargets(sampleRoles, [
 		{ starRoleId: 'role-father', order: 0 },
@@ -263,6 +301,27 @@ test('classifySwipeAxis treats diagonal motion favoring Y as vertical scroll', (
 	expect(classifySwipeAxis(18, 20, 10)).toBe('vertical')
 })
 
+test('resolveStarRoleEyebrowLabel falls back to Star Role when a role references a missing group', () => {
+	const targets = buildOrderedStarRoleTargets(
+		[
+			{
+				id: 'role-father',
+				title: 'Father',
+				starRoleGroupId: 'missing-group',
+				icon: { type: 'ionicon', name: 'maleSharp' },
+			},
+		],
+		[{ starRoleId: 'role-father', order: 0 }],
+		[{ id: 'group-family', title: 'Family' }],
+	)
+
+	expect(
+		resolveStarRoleEyebrowLabel(targets[1], [
+			{ id: 'group-family', title: 'Family' },
+		]),
+	).toBe('Star Role')
+})
+
 test('functions handle bad or out-of-bounds inputs safely without NaN or throwing', () => {
 	expect(calculateSwipeProgress(-50, 0)).toEqual({
 		direction: 'next',
@@ -282,6 +341,31 @@ test('functions handle bad or out-of-bounds inputs safely without NaN or throwin
 
 	expect(resolveAdjacentTarget([], 0, 'next')).toBeNull()
 	expect(resolveAdjacentTarget(buildOrderedStarRoleTargets(sampleRoles, []), -1, 'next')).not.toBeNull()
+
+	const blankGroupTargets = buildOrderedStarRoleTargets(
+		[
+			{
+				id: 'role-father',
+				title: 'Father',
+				starRoleGroupId: 'group-blank',
+				icon: { type: 'ionicon', name: 'maleSharp' },
+			},
+			{
+				id: 'role-empty-group-id',
+				title: 'Explorer',
+				starRoleGroupId: '',
+				icon: { type: 'ionicon', name: 'compassSharp' },
+			},
+		],
+		[],
+		[{ id: 'group-blank', title: '   ' }],
+	)
+	expect(
+		resolveStarRoleEyebrowLabel(blankGroupTargets[1], [
+			{ id: 'group-blank', title: '   ' },
+		]),
+	).toBe('Star Role')
+	expect(resolveStarRoleEyebrowLabel(blankGroupTargets[2])).toBe('Star Role')
 })
 
 test('buildOrderedStarRoleTargets keeps unordered roles after ordered ones in their original order', () => {
