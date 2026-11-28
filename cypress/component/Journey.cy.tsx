@@ -67,7 +67,7 @@ it('positions the starship at the next todo offset', () => {
 
 	cy.get('#starship')
 		.should('have.attr', 'style')
-		.and('include', 'translateY(232px)')
+		.and('include', 'translate(0px, 232px)')
 })
 
 it('resets starship position to zero when there is no next todo', () => {
@@ -75,5 +75,5 @@ it('resets starship position to zero when there is no next todo', () => {
 
 	cy.get('#starship')
 		.should('have.attr', 'style')
-		.and('include', 'translateY(0px)')
+		.and('include', 'translate(0px, 0px)')
 })
