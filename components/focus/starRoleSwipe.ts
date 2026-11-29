@@ -9,6 +9,13 @@ export type StarRoleViewTarget =
 			starRole?: undefined
 	  }
 	| {
+			kind: 'no-star-role'
+			id: ''
+			title: 'No star role'
+			description?: string
+			starRole?: undefined
+	  }
+	| {
 			kind: 'role'
 			id: string
 			title: string
@@ -47,6 +54,12 @@ const ALL_ROLES_TARGET: StarRoleViewTarget = {
 	kind: 'all',
 	id: null,
 	title: 'All',
+}
+
+const NO_STAR_ROLE_TARGET: StarRoleViewTarget = {
+	kind: 'no-star-role',
+	id: '',
+	title: 'No star role',
 }
 
 const DEFAULT_ACTIVATION_THRESHOLD_PIXELS = 10
@@ -89,18 +102,22 @@ export function buildOrderedStarRoleTargets(
 		}
 	})
 
-	return [ALL_ROLES_TARGET, ...roleTargets]
+	if (roleTargets.length === 0) {
+		return [ALL_ROLES_TARGET]
+	}
+
+	return [ALL_ROLES_TARGET, NO_STAR_ROLE_TARGET, ...roleTargets]
 }
 
 export function resolveStarRoleEyebrowLabel(
 	target: StarRoleViewTarget,
 	starRoleGroups: StarRoleGroup[] = [],
 ): string {
-	if (target.kind === 'all') {
-		return 'All Roles'
+	if (target.kind === 'all' || target.kind === 'no-star-role') {
+		return 'View'
 	}
 
-	const groupIdentifier = target.starRole?.starRoleGroupId
+	const groupIdentifier = target.starRole.starRoleGroupId
 	if (!groupIdentifier) {
 		return 'Star Role'
 	}
@@ -116,6 +133,19 @@ export function resolveStarRoleEyebrowLabel(
 	return 'Star Role'
 }
 
+function findSingleActiveTargetIndex(
+	targets: StarRoleViewTarget[],
+	activeStarRoles: string[],
+): number {
+	if (activeStarRoles.length !== 1) {
+		return -1
+	}
+
+	return targets.findIndex(
+		(target) => target.kind !== 'all' && target.id === activeStarRoles[0],
+	)
+}
+
 export function resolveCurrentTargetIndex(
 	targets: StarRoleViewTarget[],
 	activeStarRoles: string[],
@@ -125,14 +155,8 @@ export function resolveCurrentTargetIndex(
 		return 0
 	}
 
-	if (activeStarRoles.length === 1) {
-		const matchingIndex = targets.findIndex(
-			(target) => target.kind === 'role' && target.id === activeStarRoles[0],
-		)
-		return matchingIndex >= 0 ? matchingIndex : 0
-	}
-
-	return 0
+	const matchingIndex = findSingleActiveTargetIndex(targets, activeStarRoles)
+	return matchingIndex >= 0 ? matchingIndex : 0
 }
 
 export function resolveAdjacentTarget(
@@ -164,6 +188,9 @@ export function resolveTargetActiveStarRoles(
 	if (target.kind === 'all') {
 		return [...starRoles.map((starRole) => starRole.id), '']
 	}
+	if (target.kind === 'no-star-role') {
+		return ['']
+	}
 
 	return [target.id]
 }
@@ -177,13 +204,9 @@ export function resolveHomeHeaderTitle(
 		return 'All'
 	}
 
-	if (activeStarRoles.length === 1) {
-		const matchingTarget = targets.find(
-			(target) => target.kind === 'role' && target.id === activeStarRoles[0],
-		)
-		if (matchingTarget) {
-			return matchingTarget.title
-		}
+	const matchingIndex = findSingleActiveTargetIndex(targets, activeStarRoles)
+	if (matchingIndex >= 0) {
+		return targets[matchingIndex].title
 	}
 
 	return 'Home'

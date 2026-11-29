@@ -32,6 +32,9 @@ function seedThreeStarRolesAndTodos() {
 			{ starRoleId: engineerIdentifier, order: 2 },
 		])
 
+		const unassignedTodoIdentifier = (await database.todos.add({
+			title: 'Unassigned task',
+		})) as string
 		const fatherTodoIdentifier = (await database.todos.add({
 			title: 'Father task',
 			starRole: fatherIdentifier,
@@ -49,6 +52,7 @@ function seedThreeStarRolesAndTodos() {
 			{ todoId: fatherTodoIdentifier, order: 'a' },
 			{ todoId: partnerTodoIdentifier, order: 'b' },
 			{ todoId: engineerTodoIdentifier, order: 'c' },
+			{ todoId: unassignedTodoIdentifier, order: 'd' },
 		])
 	})
 }
@@ -178,6 +182,7 @@ beforeEach(() => {
 	)
 	cy.contains('#wayfinder ion-label', 'Partner task').should('be.visible')
 	cy.contains('#wayfinder ion-label', 'Engineer task').should('be.visible')
+	cy.contains('#wayfinder ion-label', 'Unassigned task').should('be.visible')
 })
 
 it('switches star role on real Chromium touch swipe across main list body', () => {
@@ -185,7 +190,8 @@ it('switches star role on real Chromium touch swipe across main list body', () =
 		.first()
 		.realSwipe('toLeft', { length: 180, step: 15, touchPosition: 'center' })
 
-	cy.contains('#wayfinder ion-label', 'Father task').should('be.visible')
+	cy.contains('#wayfinder ion-label', 'Unassigned task').should('be.visible')
+	cy.contains('#wayfinder ion-label', 'Father task').should('not.exist')
 	cy.contains('#wayfinder ion-label', 'Partner task').should('not.exist')
 	cy.contains('#wayfinder ion-label', 'Engineer task').should('not.exist')
 })
@@ -203,24 +209,51 @@ it('shows finger-driven overlay on horizontal swipe across list body and commits
 		.and('have.css', 'z-index', '50')
 		.and('have.attr', 'data-phase', 'swiping')
 		.and('have.attr', 'data-from-role', 'All')
-		.and('have.attr', 'data-to-role', 'Father')
-	cy.get('[data-testid="switcher-from-role"]').should('contain.text', 'All')
-	cy.get('[data-testid="switcher-to-role"]').should('contain.text', 'Father')
+		.and('have.attr', 'data-to-role', 'No star role')
+	cy.get('[data-testid="switcher-from-role"]')
+		.should('contain.text', 'All')
+		.and('contain.text', 'View')
+	cy.get('[data-testid="switcher-from-role"] [data-testid="all-roles-icon"]').should(
+		'exist',
+	)
+	cy.get('[data-testid="switcher-to-role"]')
+		.should('contain.text', 'No star role')
+		.and('contain.text', 'View')
+	cy.get('[data-testid="switcher-to-role"] [data-testid="no-star-role-icon"]').should(
+		'exist',
+	)
 
 	// Filter must stay unchanged until release
+	cy.contains('#wayfinder ion-label', 'Father task').should('be.visible')
 	cy.contains('#wayfinder ion-label', 'Partner task').should('be.visible')
 	cy.contains('#wayfinder ion-label', 'Engineer task').should('be.visible')
 
 	releaseActiveDrag()
 
-	cy.contains('#wayfinder ion-label', 'Father task').should('be.visible')
+	cy.contains('#wayfinder ion-label', 'Unassigned task').should('be.visible')
+	cy.contains('#wayfinder ion-label', 'Father task').should('not.exist')
 	cy.contains('#wayfinder ion-label', 'Partner task').should('not.exist')
 	cy.contains('#wayfinder ion-label', 'Engineer task').should('not.exist')
 	cy.get('ion-action-sheet').should('not.exist')
 })
 
-it('navigates forward and backward across individual roles, skipping star role groups, and updates the header title', () => {
+it('navigates forward and backward across No star role and individual roles, skipping star role groups, and updates the header title', () => {
 	cy.get('#main-content ion-header ion-title').should('have.text', 'All')
+
+	dragOnElement('#wayfinder [data-class="title"]', {
+		deltaX: -140,
+		pointerType: 'mouse',
+	})
+	cy.get('#main-content ion-header ion-title').should(
+		'have.text',
+		'No star role',
+	)
+	cy.contains('#wayfinder ion-label', 'Unassigned task').should('be.visible')
+	cy.contains('#wayfinder ion-label', 'Father task').should('not.exist')
+
+	cy.get('[data-testid="star-role-switcher-overlay"]', {
+		timeout: 5000,
+	}).should('not.exist')
 
 	dragOnElement('#wayfinder [data-class="title"]', {
 		deltaX: -140,
@@ -228,6 +261,7 @@ it('navigates forward and backward across individual roles, skipping star role g
 	})
 	cy.get('#main-content ion-header ion-title').should('have.text', 'Father')
 	cy.contains('#wayfinder ion-label', 'Father task').should('be.visible')
+	cy.contains('#wayfinder ion-label', 'Unassigned task').should('not.exist')
 	cy.contains('#wayfinder ion-label', 'Partner task').should('not.exist')
 
 	cy.get('[data-testid="star-role-switcher-overlay"]', {
@@ -263,6 +297,7 @@ it('navigates forward and backward across individual roles, skipping star role g
 		pointerType: 'mouse',
 	})
 	cy.get('#main-content ion-header ion-title').should('have.text', 'All')
+	cy.contains('#wayfinder ion-label', 'Unassigned task').should('be.visible')
 	cy.contains('#wayfinder ion-label', 'Father task').should('be.visible')
 	cy.contains('#wayfinder ion-label', 'Partner task').should('be.visible')
 	cy.contains('#wayfinder ion-label', 'Engineer task').should('be.visible')
@@ -289,7 +324,7 @@ it('accepts rapid consecutive swipes immediately during commit transition withou
 	cy.get('[data-testid="star-role-switcher-overlay"]')
 		.should('exist')
 		.and('have.attr', 'data-phase', 'committing')
-		.and('have.attr', 'data-to-role', 'Father')
+		.and('have.attr', 'data-to-role', 'No star role')
 
 	dragOnElement('#wayfinder [data-class="title"]', {
 		deltaX: -140,
@@ -300,21 +335,21 @@ it('accepts rapid consecutive swipes immediately during commit transition withou
 	cy.get('[data-testid="star-role-switcher-overlay"]')
 		.should('exist')
 		.and('have.attr', 'data-phase', 'swiping')
-		.and('have.attr', 'data-from-role', 'Father')
-		.and('have.attr', 'data-to-role', 'Partner')
+		.and('have.attr', 'data-from-role', 'No star role')
+		.and('have.attr', 'data-to-role', 'Father')
 
 	releaseActiveDrag()
 
-	cy.contains('#wayfinder ion-label', 'Partner task').should('be.visible')
-	cy.contains('#wayfinder ion-label', 'Father task').should('not.exist')
+	cy.contains('#wayfinder ion-label', 'Father task').should('be.visible')
+	cy.contains('#wayfinder ion-label', 'Unassigned task').should('not.exist')
 
 	dragOnElement('#wayfinder [data-class="title"]', {
 		deltaX: -140,
 		pointerType: 'touch',
 	})
 
-	cy.contains('#wayfinder ion-label', 'Engineer task').should('be.visible')
-	cy.contains('#wayfinder ion-label', 'Partner task').should('not.exist')
+	cy.contains('#wayfinder ion-label', 'Partner task').should('be.visible')
+	cy.contains('#wayfinder ion-label', 'Father task').should('not.exist')
 })
 
 it('accepts a new swipe immediately during cancel animation', () => {
@@ -333,8 +368,8 @@ it('accepts a new swipe immediately during cancel animation', () => {
 		pointerType: 'touch',
 	})
 
-	cy.contains('#wayfinder ion-label', 'Father task').should('be.visible')
-	cy.contains('#wayfinder ion-label', 'Partner task').should('not.exist')
+	cy.contains('#wayfinder ion-label', 'Unassigned task').should('be.visible')
+	cy.contains('#wayfinder ion-label', 'Father task').should('not.exist')
 })
 
 it('cancels short horizontal swipe below threshold without changing active filter', () => {

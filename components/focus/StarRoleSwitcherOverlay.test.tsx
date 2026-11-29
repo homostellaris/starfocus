@@ -1,4 +1,6 @@
+import { IonIcon } from '@ionic/react'
 import { expect, test } from 'bun:test'
+import { banSharp, rocketSharp, sparklesSharp } from 'ionicons/icons'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { StarRole, StarRoleGroup } from '../db'
@@ -46,13 +48,13 @@ function renderOverlay(
 			<StarRoleSwitcherOverlay
 				isVisible={true}
 				fromTarget={sampleTargets[0]}
-				toTarget={sampleTargets[1]}
+				toTarget={sampleTargets[2]}
 				direction="next"
 				progress={0.35}
 				phase="swiping"
 				targets={sampleTargets}
 				activeTargetIndex={0}
-				targetIndex={1}
+				targetIndex={2}
 				viewportWidthPixels={400}
 				{...props}
 			/>
@@ -60,10 +62,79 @@ function renderOverlay(
 	)
 }
 
+function renderIconAttribute(icon: string): string {
+	const markup = renderToStaticMarkup(<IonIcon icon={icon} />)
+	const match = markup.match(/icon="[^"]+"/)
+	return match?.[0] ?? ''
+}
+
+test('renders All and No star role stops with dedicated icons, View eyebrow, and mood colors', () => {
+	const sparklesIconAttribute = renderIconAttribute(sparklesSharp)
+	const banIconAttribute = renderIconAttribute(banSharp)
+	const rocketIconAttribute = renderIconAttribute(rocketSharp)
+
+	const chillHtml = renderOverlay({
+		fromTarget: sampleTargets[0],
+		toTarget: sampleTargets[1],
+		activeTargetIndex: 0,
+		targetIndex: 1,
+		progress: 0.45,
+	})
+	const [fromCardHtml, toCardAndRestHtml] = chillHtml.split(
+		'data-testid="switcher-to-role"',
+	)
+
+	expect(fromCardHtml).toContain('All')
+	expect(fromCardHtml).toContain('>View<')
+	expect(fromCardHtml).not.toContain('All Roles')
+	expect(fromCardHtml).toContain('data-testid="all-roles-icon"')
+	expect(fromCardHtml).toContain(sparklesIconAttribute)
+	expect(fromCardHtml).not.toContain(rocketIconAttribute)
+	expect(fromCardHtml).not.toContain('data-class="star-role-icon"')
+	expect(fromCardHtml).toContain('color="primary"')
+
+	expect(toCardAndRestHtml).toContain('No star role')
+	expect(toCardAndRestHtml).toContain('>View<')
+	expect(toCardAndRestHtml).not.toContain('Star Role')
+	expect(toCardAndRestHtml).toContain('data-testid="no-star-role-icon"')
+	expect(toCardAndRestHtml).toContain(banIconAttribute)
+	expect(toCardAndRestHtml).not.toContain(rocketIconAttribute)
+	expect(toCardAndRestHtml).not.toContain('data-class="star-role-icon"')
+	expect(toCardAndRestHtml).not.toContain('data-star-role=')
+	expect(toCardAndRestHtml).not.toContain('color="primary"')
+	expect(toCardAndRestHtml).toContain('text-blue-300')
+	expect(toCardAndRestHtml).toContain('aria-label="No star role"')
+
+	const hypeHtml = renderOverlay(
+		{
+			fromTarget: sampleTargets[1],
+			toTarget: sampleTargets[2],
+			activeTargetIndex: 1,
+			targetIndex: 2,
+			progress: 0.45,
+		},
+		'hype',
+	)
+	const [hypeFromCardHtml, hypeToCardHtml] = hypeHtml.split(
+		'data-testid="switcher-to-role"',
+	)
+
+	expect(hypeFromCardHtml).toContain('No star role')
+	expect(hypeFromCardHtml).toContain('>View<')
+	expect(hypeFromCardHtml).toContain('data-testid="no-star-role-icon"')
+	expect(hypeFromCardHtml).toContain(banIconAttribute)
+	expect(hypeFromCardHtml).not.toContain('data-class="star-role-icon"')
+	expect(hypeFromCardHtml).not.toContain('data-star-role=')
+	expect(hypeFromCardHtml).not.toContain('color="danger"')
+	expect(hypeToCardHtml).toContain('Father')
+	expect(hypeToCardHtml).toContain('data-class="star-role-icon"')
+	expect(hypeToCardHtml).toContain('text-rose-300')
+})
+
 test('renders full-screen switcher overlay with chill mood accent, streaks, dots, and cyan glow by default', () => {
 	const html = renderOverlay({
 		fromTarget: sampleTargets[0],
-		toTarget: sampleTargets[1],
+		toTarget: sampleTargets[2],
 		progress: 0.3,
 	})
 
@@ -89,10 +160,10 @@ test('renders full-screen switcher overlay with chill mood accent, streaks, dots
 test('drives overlay accent, streaks, dots, and rose glow from hype mood', () => {
 	const html = renderOverlay(
 		{
-			fromTarget: sampleTargets[1],
+			fromTarget: sampleTargets[2],
 			toTarget: sampleTargets[0],
 			direction: 'previous',
-			activeTargetIndex: 1,
+			activeTargetIndex: 2,
 			targetIndex: 0,
 			progress: 0.55,
 		},
@@ -118,10 +189,10 @@ test('drives overlay accent, streaks, dots, and rose glow from hype mood', () =>
 
 test('renders warp motion streaks and constellation progress dots for targets', () => {
 	const html = renderOverlay({
-		fromTarget: sampleTargets[1],
-		toTarget: sampleTargets[2],
-		activeTargetIndex: 1,
-		targetIndex: 2,
+		fromTarget: sampleTargets[2],
+		toTarget: sampleTargets[3],
+		activeTargetIndex: 2,
+		targetIndex: 3,
 		progress: 0.65,
 	})
 
@@ -135,7 +206,7 @@ test('renders warp motion streaks and constellation progress dots for targets', 
 test('centers incoming Star Role with full opacity when swipe reaches completion', () => {
 	const html = renderOverlay({
 		fromTarget: sampleTargets[0],
-		toTarget: sampleTargets[1],
+		toTarget: sampleTargets[2],
 		progress: 1,
 		phase: 'committing',
 	})
@@ -144,7 +215,7 @@ test('centers incoming Star Role with full opacity when swipe reaches completion
 	expect(html).toContain('translate3d(0px, 0, 0) scale(1)')
 })
 
-test('shows group title as eyebrow label for grouped roles while keeping All Roles and Star Role for ungrouped targets', () => {
+test('shows group title as eyebrow label for grouped roles while keeping View for special views and Star Role for ungrouped roles', () => {
 	const groupedRoles: StarRole[] = [
 		{
 			id: 'role-father',
@@ -171,7 +242,7 @@ test('shows group title as eyebrow label for grouped roles while keeping All Rol
 
 	const fromAllToGroupedHtml = renderOverlay({
 		fromTarget: groupedTargets[0],
-		toTarget: groupedTargets[1],
+		toTarget: groupedTargets[2],
 		targets: groupedTargets,
 		starRoleGroups: sampleGroups,
 	})
@@ -179,18 +250,18 @@ test('shows group title as eyebrow label for grouped roles while keeping All Rol
 		'data-testid="switcher-to-role"',
 	)
 
-	expect(fromCardHtml).toContain('All Roles')
+	expect(fromCardHtml).toContain('>View<')
 	expect(fromCardHtml).not.toContain('Family')
 	expect(toCardAndRestHtml).toContain('Family')
 	expect(toCardAndRestHtml).not.toContain('Star Role')
-	expect(toCardAndRestHtml.match(/aria-label=/g)).toHaveLength(3)
+	expect(toCardAndRestHtml.match(/aria-label=/g)).toHaveLength(4)
 
 	const fromGroupedToUngroupedHtml = renderOverlay({
-		fromTarget: groupedTargets[1],
-		toTarget: groupedTargets[2],
+		fromTarget: groupedTargets[2],
+		toTarget: groupedTargets[3],
 		targets: groupedTargets,
-		activeTargetIndex: 1,
-		targetIndex: 2,
+		activeTargetIndex: 2,
+		targetIndex: 3,
 		starRoleGroups: sampleGroups,
 	})
 	const [groupedFromCardHtml, ungroupedToCardHtml] =
@@ -217,7 +288,7 @@ test('shows group title when starRoleGroups prop is passed even if targets were 
 
 	const html = renderOverlay({
 		fromTarget: targetsWithoutGroups[0],
-		toTarget: targetsWithoutGroups[1],
+		toTarget: targetsWithoutGroups[2],
 		targets: targetsWithoutGroups,
 		starRoleGroups: sampleGroups,
 	})
@@ -225,7 +296,7 @@ test('shows group title when starRoleGroups prop is passed even if targets were 
 		'data-testid="switcher-to-role"',
 	)
 
-	expect(fromCardHtml).toContain('All Roles')
+	expect(fromCardHtml).toContain('>View<')
 	expect(toCardHtml).toContain('Craft')
 	expect(toCardHtml).not.toContain('Star Role')
 })
@@ -263,7 +334,7 @@ test('falls back to Star Role when role references a group not present in starRo
 
 	const html = renderOverlay({
 		fromTarget: targets[0],
-		toTarget: targets[1],
+		toTarget: targets[2],
 		targets,
 		starRoleGroups: sampleGroups,
 	})
@@ -288,13 +359,13 @@ test('throws when rendered outside MoodProvider', () => {
 			<StarRoleSwitcherOverlay
 				isVisible={true}
 				fromTarget={sampleTargets[0]}
-				toTarget={sampleTargets[1]}
+				toTarget={sampleTargets[2]}
 				direction="next"
 				progress={0.35}
 				phase="swiping"
 				targets={sampleTargets}
 				activeTargetIndex={0}
-				targetIndex={1}
+				targetIndex={2}
 			/>,
 		),
 	).toThrow('useMood must be used within a MoodProvider')
@@ -327,7 +398,7 @@ test('falls back to Star Role when the matching star role group has a blank titl
 
 	const html = renderOverlay({
 		fromTarget: targets[0],
-		toTarget: targets[1],
+		toTarget: targets[2],
 		targets,
 		starRoleGroups: blankTitleGroups,
 	})

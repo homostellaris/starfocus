@@ -318,14 +318,14 @@ test('plays commit animation, triggers light haptic once, holds lock, and fades 
 
 	harness.performHorizontalSwipe({ deltaX: -140 })
 
-	expect(harness.appliedRoleSelections).toEqual([['role-father']])
+	expect(harness.appliedRoleSelections).toEqual([['']])
 	expect(harness.getLatestOverlayState().phase).toBe('committing')
 	expect(harness.getHapticCount()).toBe(0)
 
 	harness.advanceTime(COMMIT_ANIMATION_DURATION_MILLISECONDS)
 	expect(harness.getHapticCount()).toBe(1)
 	expect(harness.analyticsEvents).toEqual([
-		{ direction: 'next', targetTitle: 'Father' },
+		{ direction: 'next', targetTitle: 'No star role' },
 	])
 	expect(harness.getLatestOverlayState().phase).toBe('committing')
 	expect(harness.getLatestOverlayState().closingOpacity).toBe(1)
@@ -344,7 +344,7 @@ test('accepts a new pointerdown during commit animation and starts from the newl
 	const harness = createControllerHarness()
 
 	harness.performHorizontalSwipe({ deltaX: -140, pointerId: 1 })
-	expect(harness.appliedRoleSelections).toEqual([['role-father']])
+	expect(harness.appliedRoleSelections).toEqual([['']])
 	expect(harness.getLatestOverlayState().phase).toBe('committing')
 
 	harness.advanceTime(25)
@@ -360,8 +360,8 @@ test('accepts a new pointerdown during commit animation and starts from the newl
 	const activeSwipeOverlay = harness.getLatestOverlayState()
 	expect(activeSwipeOverlay.isVisible).toBe(true)
 	expect(activeSwipeOverlay.phase).toBe('swiping')
-	expect(activeSwipeOverlay.fromTarget?.title).toBe('Father')
-	expect(activeSwipeOverlay.toTarget?.title).toBe('Partner')
+	expect(activeSwipeOverlay.fromTarget?.title).toBe('No star role')
+	expect(activeSwipeOverlay.toTarget?.title).toBe('Father')
 	expect(activeSwipeOverlay.closingOpacity).toBe(1)
 
 	harness.dispatchWindowPointerEvent(
@@ -373,10 +373,7 @@ test('accepts a new pointerdown during commit animation and starts from the newl
 		}),
 	)
 
-	expect(harness.appliedRoleSelections).toEqual([
-		['role-father'],
-		['role-partner'],
-	])
+	expect(harness.appliedRoleSelections).toEqual([[''], ['role-father']])
 
 	harness.advanceTime(COMMIT_ANIMATION_DURATION_MILLISECONDS)
 	expect(harness.getHapticCount()).toBe(2)
@@ -394,10 +391,7 @@ test('accepts a new pointerdown during lock hold without dropping input', () => 
 
 	harness.performHorizontalSwipe({ deltaX: -140, pointerId: 2 })
 
-	expect(harness.appliedRoleSelections).toEqual([
-		['role-father'],
-		['role-partner'],
-	])
+	expect(harness.appliedRoleSelections).toEqual([[''], ['role-father']])
 
 	harness.advanceTime(COMMIT_ANIMATION_DURATION_MILLISECONDS)
 	expect(harness.getHapticCount()).toBe(2)
@@ -421,8 +415,8 @@ test('accepts a new pointerdown during fade-out and restores full overlay opacit
 
 	const nextSwipeOverlay = harness.getLatestOverlayState()
 	expect(nextSwipeOverlay.phase).toBe('swiping')
-	expect(nextSwipeOverlay.fromTarget?.title).toBe('Father')
-	expect(nextSwipeOverlay.toTarget?.title).toBe('Partner')
+	expect(nextSwipeOverlay.fromTarget?.title).toBe('No star role')
+	expect(nextSwipeOverlay.toTarget?.title).toBe('Father')
 	expect(nextSwipeOverlay.closingOpacity).toBe(1)
 
 	harness.dispatchWindowPointerEvent(
@@ -433,10 +427,7 @@ test('accepts a new pointerdown during fade-out and restores full overlay opacit
 			pointerId: 2,
 		}),
 	)
-	expect(harness.appliedRoleSelections).toEqual([
-		['role-father'],
-		['role-partner'],
-	])
+	expect(harness.appliedRoleSelections).toEqual([[''], ['role-father']])
 })
 
 test('supports rapid triple swipe in quick succession before React re-renders', () => {
@@ -449,17 +440,17 @@ test('supports rapid triple swipe in quick succession before React re-renders', 
 	harness.performHorizontalSwipe({ deltaX: -140, pointerId: 3 })
 
 	expect(harness.appliedRoleSelections).toEqual([
+		[''],
 		['role-father'],
 		['role-partner'],
-		['role-engineer'],
 	])
 
 	harness.advanceTime(COMMIT_ANIMATION_DURATION_MILLISECONDS)
 	expect(harness.getHapticCount()).toBe(3)
 	expect(harness.analyticsEvents.map((entry) => entry.targetTitle)).toEqual([
+		'No star role',
 		'Father',
 		'Partner',
-		'Engineer',
 	])
 })
 
@@ -480,7 +471,7 @@ test('accepts a new pointerdown during cancelling animation from the current rol
 	const nextSwipeOverlay = harness.getLatestOverlayState()
 	expect(nextSwipeOverlay.phase).toBe('swiping')
 	expect(nextSwipeOverlay.fromTarget?.title).toBe('All')
-	expect(nextSwipeOverlay.toTarget?.title).toBe('Father')
+	expect(nextSwipeOverlay.toTarget?.title).toBe('No star role')
 	expect(nextSwipeOverlay.closingOpacity).toBe(1)
 })
 
@@ -564,9 +555,35 @@ test('preserves the first committed role if a second rapid swipe is cancelled', 
 	harness.advanceTime(25)
 	harness.performHorizontalSwipe({ deltaX: -20, pointerId: 2 })
 
-	expect(harness.appliedRoleSelections).toEqual([['role-father']])
+	expect(harness.appliedRoleSelections).toEqual([['']])
 	expect(harness.getLatestOverlayState().phase).toBe('cancelling')
-	expect(harness.getLatestOverlayState().fromTarget?.title).toBe('Father')
+	expect(harness.getLatestOverlayState().fromTarget?.title).toBe(
+		'No star role',
+	)
+})
+
+test('swiping backward from No star role returns to All and swiping backward from All wraps to the last role', () => {
+	const harness = createControllerHarness()
+
+	harness.controller.syncViewState({
+		targets: sampleTargets,
+		starRoles: sampleRoles,
+		currentTargetIndex: 1,
+		activeStarRoles: [''],
+	})
+
+	harness.performHorizontalSwipe({ deltaX: 140, pointerId: 1 })
+	expect(harness.appliedRoleSelections).toEqual([
+		['role-father', 'role-partner', 'role-engineer', ''],
+	])
+	expect(harness.getLatestOverlayState().toTarget?.title).toBe('All')
+
+	harness.performHorizontalSwipe({ deltaX: 140, pointerId: 2 })
+	expect(harness.appliedRoleSelections).toEqual([
+		['role-father', 'role-partner', 'role-engineer', ''],
+		['role-engineer'],
+	])
+	expect(harness.getLatestOverlayState().toTarget?.title).toBe('Engineer')
 })
 
 test('handles null or non-element targets safely without throwing', () => {

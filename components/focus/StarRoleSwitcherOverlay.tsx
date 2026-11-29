@@ -1,5 +1,7 @@
 'use client'
 
+import { IonIcon } from '@ionic/react'
+import { banSharp, sparklesSharp } from 'ionicons/icons'
 import { StarRoleIcon } from '../common/StarRoleIcon'
 import type { StarRoleGroup } from '../db'
 import { type Mode, useMood } from '../mood/MoodContext'
@@ -263,18 +265,10 @@ function RoleEmblemCard({
 							: 'w-24 h-24 md:w-28 md:h-28 border-zinc-700/70 bg-zinc-900/70 shadow-black/50'
 					}`}
 				>
-					<StarRoleIcon
-						className={
-							isIncoming
-								? `text-6xl md:text-7xl ${moodPalette.incomingIconClass}`
-								: 'text-5xl md:text-6xl text-zinc-200'
-						}
-						color={
-							target.kind === 'all'
-								? moodPalette.allTargetIconColor
-								: undefined
-						}
-						starRole={target.starRole}
+					<RoleEmblemIcon
+						isIncoming={isIncoming}
+						moodPalette={moodPalette}
+						target={target}
 					/>
 				</div>
 			</div>
@@ -302,6 +296,41 @@ function RoleEmblemCard({
 	)
 }
 
+function RoleEmblemIcon({
+	target,
+	isIncoming,
+	moodPalette,
+}: {
+	target: StarRoleViewTarget
+	isIncoming: boolean
+	moodPalette: OverlayMoodPalette
+}) {
+	const iconClassName = isIncoming
+		? `text-6xl md:text-7xl ${moodPalette.incomingIconClass}`
+		: 'text-5xl md:text-6xl text-zinc-200'
+
+	if (target.kind === 'role') {
+		return (
+			<StarRoleIcon
+				className={iconClassName}
+				color={undefined}
+				starRole={target.starRole}
+			/>
+		)
+	}
+
+	const isAllTarget = target.kind === 'all'
+
+	return (
+		<IonIcon
+			className={iconClassName}
+			color={isAllTarget ? moodPalette.allTargetIconColor : undefined}
+			data-testid={isAllTarget ? 'all-roles-icon' : 'no-star-role-icon'}
+			icon={isAllTarget ? sparklesSharp : banSharp}
+		/>
+	)
+}
+
 function ConstellationDots({
 	targets,
 	activeTargetIndex,
@@ -326,7 +355,7 @@ function ConstellationDots({
 				const isHighlighted = index === highlightedIndex
 				return (
 					<span
-						key={target.id ?? 'all'}
+						key={target.kind === 'role' ? target.id : target.kind}
 						aria-label={target.title}
 						className={`h-2 rounded-full transition-all duration-150 ${
 							isHighlighted ? moodPalette.activeDotClass : 'w-2 bg-zinc-600'
