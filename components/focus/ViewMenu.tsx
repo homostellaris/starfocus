@@ -1,3 +1,4 @@
+import { menuController } from '@ionic/core/components'
 import {
 	IonButton,
 	IonContent,
@@ -19,23 +20,31 @@ import {
 } from '@ionic/react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
+	analyticsSharp,
+	checkmarkSharp,
 	layersSharp,
 	locateOutline,
 	reorderThreeSharp,
 	rocketSharp,
 	sparklesSharp,
+	sunnySharp,
 } from 'ionicons/icons'
 import { StarRoleIcon } from '../common/StarRoleIcon'
 import Title from '../common/Title'
 import { db, StarRole, StarRoleGroup } from '../db'
 import useGroupedStarRoles from '../starRoleGroups/useStarRoleGroups'
+import { TODAY_VIEW_ID } from './starRoleSwipe'
 import useView from './view'
 import useSettings from '../settings/useSettings'
 import useKeyboardShortcuts from '../common/useKeyboardShortcut'
 import { cn } from '../common/cn'
 import { usePostHog } from 'posthog-js/react'
 import { StarRoleOrderMap } from '../todos/starSort'
-import { computeVisibleStarSortUpdates } from './starSortToManualOrder'
+import { formatLocalCalendarDate } from '../todos/wayfinder'
+import {
+	computeVisibleTodayStarSortUpdates,
+	computeVisibleWayfinderStarSortUpdates,
+} from './starSortToManualOrder'
 import Mood from '../mood'
 
 export const ViewMenu = () => {
@@ -44,7 +53,15 @@ export const ViewMenu = () => {
 		Promise.all([db.starRoles.toArray(), db.starRoleGroups.toArray()]),
 	)
 	const isLoading = queryResult === undefined
-	const { inActiveStarRoles, query } = useView()
+	const {
+		inActiveStarRoles,
+		isPlanningMode,
+		isTodayView,
+		query,
+		selectedForTodayCount,
+		setIsPlanningMode,
+	} = useView()
+	const hasPlannedForToday = selectedForTodayCount > 0
 
 	const wayfinderOrderMode = useSettings('#wayfinderOrderMode')
 
@@ -62,23 +79,65 @@ export const ViewMenu = () => {
 	}, [])
 
 	async function copyStarSortToManualOrder() {
-		const starRolesOrder = await db.starRolesOrder.toArray()
-		const starRoleOrderMap: StarRoleOrderMap = new Map(
-			starRolesOrder.map(({ starRoleId, order: o }) => [starRoleId, o]),
-		)
+		await db.transaction(
+			'rw',
+			[
+				db.starRolesOrder,
+				db.wayfinderOrder,
+				db.todayOrder,
+				db.todos,
+				db.settings,
+			],
+			async () => {
+				const starRolesOrder = await db.starRolesOrder.toArray()
+				const starRoleOrderMap: StarRoleOrderMap = new Map(
+					starRolesOrder.map(({ starRoleId, order: roleOrder }) => [
+						starRoleId,
+						roleOrder,
+					]),
+				)
 
-		const entries = await db.wayfinderOrder.orderBy('order').toArray()
-		const todos = await db.todos.bulkGet(entries.map(e => e.todoId))
-		const updates = computeVisibleStarSortUpdates(
-			entries,
-			todos,
-			starRoleOrderMap,
-			query,
-			inActiveStarRoles,
-		)
-		await db.wayfinderOrder.bulkPut(updates)
+				if (isTodayView && !query) {
+					const activeTodayDate = formatLocalCalendarDate()
+					const todayEntries = await db.todayOrder
+						.where('pickedDate')
+						.equals(activeTodayDate)
+						.toArray()
+					const todoIds = todayEntries.map(entry => entry.todoId)
+					const [todos, wayfinderEntries] = await Promise.all([
+						db.todos.bulkGet(todoIds),
+						db.wayfinderOrder.bulkGet(todoIds),
+					])
+					const todayUpdates = computeVisibleTodayStarSortUpdates(
+						todayEntries,
+						wayfinderEntries,
+						todos,
+						starRoleOrderMap,
+						activeTodayDate,
+					)
+					if (todayUpdates.length > 0) {
+						await db.todayOrder.bulkPut(todayUpdates)
+					}
+				} else {
+					const entries = await db.wayfinderOrder.toArray()
+					const todos = await db.todos.bulkGet(
+						entries.map(entry => entry.todoId),
+					)
+					const updates = computeVisibleWayfinderStarSortUpdates(
+						entries,
+						todos,
+						starRoleOrderMap,
+						query,
+						inActiveStarRoles,
+					)
+					if (updates.length > 0) {
+						await db.wayfinderOrder.bulkPut(updates)
+					}
+				}
 
-		await db.settings.put({ key: '#wayfinderOrderMode', value: 'manual' })
+				await db.settings.put({ key: '#wayfinderOrderMode', value: 'manual' })
+			},
+		)
 	}
 
 	return (
@@ -146,6 +205,24 @@ export const ViewMenu = () => {
 						icon={rocketSharp}
 					></IonIcon>
 				</IonButton>
+				{hasPlannedForToday && (
+					<IonButton
+						color="warning"
+						data-testid="toggle-planning-mode"
+						expand="block"
+						fill={isPlanningMode ? 'solid' : 'outline'}
+						onClick={async () => {
+							setIsPlanningMode(previous => !previous)
+							await menuController.close('start')
+						}}
+					>
+						{isPlanningMode ? 'Finish planning' : 'Plan'}
+						<IonIcon
+							slot="end"
+							icon={isPlanningMode ? checkmarkSharp : analyticsSharp}
+						></IonIcon>
+					</IonButton>
+				)}
 				{isLoading ? (
 					<IonSpinner
 						className="w-20 h-20"
@@ -180,24 +257,51 @@ function StarRolesList({
 }) {
 	const starRolesByGroup = useGroupedStarRoles(starRoles, starRoleGroups)
 	const {
+		activateAllStarRoles,
 		activateStarRole,
+		activateTodayView,
 		activeStarRoles,
+		allStarRolesActive,
 		deactivateStarRole,
+		isTodayView,
 		setActiveStarRoles,
 	} = useView()
 
 	return (
 		<IonList>
-			<IonItem lines="none">
-				All
+			<IonItem
+				data-testid="view-menu-today"
+				lines="none"
+			>
+				<IonIcon
+					color="warning"
+					icon={sunnySharp}
+					slot="end"
+				/>
+				<IonLabel>Today</IonLabel>
+				<IonButton
+					aria-label="Focus Today"
+					fill="clear"
+					onClick={() => {
+						activateTodayView()
+					}}
+					shape="round"
+					size="small"
+					slot="end"
+				>
+					<IonIcon
+						icon={locateOutline}
+						slot="icon-only"
+					></IonIcon>
+				</IonButton>
 				<IonToggle
-					checked={starRoles.length + 1 === activeStarRoles.length}
+					checked={isTodayView}
 					color="secondary"
 					className="font-bold"
 					onIonChange={event => {
 						if (event.detail.checked) {
-							setActiveStarRoles([...starRoles.map(({ id }) => id), ''])
-						} else {
+							activateTodayView()
+						} else if (isTodayView) {
 							setActiveStarRoles([])
 						}
 					}}
@@ -240,6 +344,7 @@ function StarRolesList({
 							</IonButton>
 							<IonToggle
 								checked={
+									!isTodayView &&
 									starRoleGroup.starRoles.length !== 0 &&
 									starRoleGroup.starRoles.every(starRole =>
 										activeStarRoles.includes(starRole.id),
@@ -250,12 +355,20 @@ function StarRolesList({
 								className="font-bold"
 								onIonChange={event => {
 									if (event.detail.checked) {
+										const groupRoleIds = starRoleGroup.starRoles.map(
+											({ id }) => id,
+										)
 										setActiveStarRoles(
-											activeStarRoles.concat(
-												starRoleGroup.starRoles.map(({ id }) => id),
+											Array.from(
+												new Set([
+													...activeStarRoles.filter(
+														id => id !== TODAY_VIEW_ID,
+													),
+													...groupRoleIds,
+												]),
 											),
 										)
-									} else {
+									} else if (!isTodayView) {
 										setActiveStarRoles(
 											activeStarRoles.filter(
 												id =>
@@ -293,7 +406,9 @@ function StarRolesList({
 								></IonIcon>
 							</IonButton>
 							<IonToggle
-								checked={activeStarRoles.includes(starRole.id)}
+								checked={
+									!isTodayView && activeStarRoles.includes(starRole.id)
+								}
 								color="secondary"
 								onIonChange={event => {
 									event.detail.checked
@@ -306,6 +421,45 @@ function StarRolesList({
 					))}
 				</IonItemGroup>
 			))}
+			<IonItem
+				data-testid="view-menu-all"
+				lines="none"
+			>
+				<IonIcon
+					color="primary"
+					icon={sparklesSharp}
+					slot="end"
+				/>
+				<IonLabel>All</IonLabel>
+				<IonButton
+					aria-label="Focus All"
+					fill="clear"
+					onClick={() => {
+						activateAllStarRoles()
+					}}
+					shape="round"
+					size="small"
+					slot="end"
+				>
+					<IonIcon
+						icon={locateOutline}
+						slot="icon-only"
+					></IonIcon>
+				</IonButton>
+				<IonToggle
+					checked={allStarRolesActive}
+					color="secondary"
+					className="font-bold"
+					onIonChange={event => {
+						if (event.detail.checked) {
+							activateAllStarRoles()
+						} else if (allStarRolesActive) {
+							setActiveStarRoles([])
+						}
+					}}
+					slot="end"
+				></IonToggle>
+			</IonItem>
 		</IonList>
 	)
 }

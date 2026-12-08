@@ -1,6 +1,15 @@
 import type { StarRole, StarRoleGroup } from '../db'
 
+export const TODAY_VIEW_ID = 'today'
+
 export type StarRoleViewTarget =
+	| {
+			kind: 'today'
+			id: typeof TODAY_VIEW_ID
+			title: 'Today'
+			description?: string
+			starRole?: undefined
+	  }
 	| {
 			kind: 'all'
 			id: null
@@ -48,6 +57,12 @@ export interface StarRoleTransitionFrame {
 	incoming: WarpEmblemTransform
 	warpStreaksOpacity: number
 	warpStreaksScaleX: number
+}
+
+const TODAY_TARGET: StarRoleViewTarget = {
+	kind: 'today',
+	id: TODAY_VIEW_ID,
+	title: 'Today',
 }
 
 const ALL_ROLES_TARGET: StarRoleViewTarget = {
@@ -103,17 +118,21 @@ export function buildOrderedStarRoleTargets(
 	})
 
 	if (roleTargets.length === 0) {
-		return [ALL_ROLES_TARGET]
+		return [TODAY_TARGET, ALL_ROLES_TARGET]
 	}
 
-	return [ALL_ROLES_TARGET, NO_STAR_ROLE_TARGET, ...roleTargets]
+	return [TODAY_TARGET, NO_STAR_ROLE_TARGET, ...roleTargets, ALL_ROLES_TARGET]
 }
 
 export function resolveStarRoleEyebrowLabel(
 	target: StarRoleViewTarget,
 	starRoleGroups: StarRoleGroup[] = [],
 ): string {
-	if (target.kind === 'all' || target.kind === 'no-star-role') {
+	if (
+		target.kind === 'today' ||
+		target.kind === 'all' ||
+		target.kind === 'no-star-role'
+	) {
 		return 'View'
 	}
 
@@ -151,8 +170,13 @@ export function resolveCurrentTargetIndex(
 	activeStarRoles: string[],
 	allStarRolesActive: boolean,
 ): number {
-	if (allStarRolesActive || targets.length <= 1) {
+	if (targets.length <= 1) {
 		return 0
+	}
+
+	if (allStarRolesActive) {
+		const allTargetIndex = targets.findIndex((target) => target.kind === 'all')
+		return allTargetIndex >= 0 ? allTargetIndex : 0
 	}
 
 	const matchingIndex = findSingleActiveTargetIndex(targets, activeStarRoles)
@@ -185,6 +209,9 @@ export function resolveTargetActiveStarRoles(
 	target: StarRoleViewTarget,
 	starRoles: StarRole[],
 ): string[] {
+	if (target.kind === 'today') {
+		return [TODAY_VIEW_ID]
+	}
 	if (target.kind === 'all') {
 		return [...starRoles.map((starRole) => starRole.id), '']
 	}

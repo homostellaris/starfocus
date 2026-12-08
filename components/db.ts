@@ -38,6 +38,15 @@ export interface WayfinderMeta {
 	snoozedUntil?: Date
 }
 
+export interface TodayMeta {
+	pickedDate: string
+	todayOrder: string
+}
+
+export type TodayOrder = {
+	todoId: string
+} & TodayMeta
+
 export type TodoListItemBase = Todo & {
 	/* Array means its a todo with visits
 	 * undefined means its a todo that's not meant to have visits
@@ -47,7 +56,8 @@ export type TodoListItemBase = Todo & {
 
 export type LogTodoListItem = TodoListItemBase
 
-export type WayfinderTodoListItem = TodoListItemBase & WayfinderMeta
+export type WayfinderTodoListItem = TodoListItemBase &
+	Partial<WayfinderMeta & TodayMeta>
 
 export interface StarRole {
 	id: string
@@ -90,6 +100,7 @@ export interface Visit {
 export class DexieStarfocus extends Dexie {
 	visits: DexieCloudTable<Visit, 'todoId'>
 	asteroidFieldOrder: DexieCloudTable<AsteroidFieldOrder, 'todoId'>
+	todayOrder!: DexieCloudTable<TodayOrder, 'todoId'>
 	wayfinderOrder!: DexieCloudTable<WayfinderOrder, 'todoId'>
 	lists!: Table<List>
 	settings!: DexieCloudTable<Setting, 'key'>
@@ -178,6 +189,18 @@ export class DexieStarfocus extends Dexie {
 		this.version(10).stores({
 			asteroidFieldOrder: '&todoId, order, snoozedUntil',
 			lists: 'type',
+			wayfinderOrder: '&todoId, order, snoozedUntil',
+			settings: '&key',
+			starRoles: '@id, starRoleGroupId, title',
+			starRoleGroups: '@id, title',
+			starRolesOrder: '&starRoleId, order',
+			todos: '@id, createdAt, completedAt, starRole, title',
+			visits: '@id, todoId, date',
+		})
+		this.version(11).stores({
+			asteroidFieldOrder: '&todoId, order, snoozedUntil',
+			lists: 'type',
+			todayOrder: '&todoId, pickedDate',
 			wayfinderOrder: '&todoId, order, snoozedUntil',
 			settings: '&key',
 			starRoles: '@id, starRoleGroupId, title',

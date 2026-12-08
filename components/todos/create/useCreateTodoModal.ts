@@ -3,9 +3,11 @@ import { HookOverlayOptions } from '@ionic/react/dist/types/hooks/HookOverlayOpt
 import { ComponentProps, createElement, useCallback, useRef } from 'react'
 import { db, ListType, Todo, TodoInput } from '../../db'
 import { markdownExportService } from '../../export/markdownExportService'
+import useView from '../../focus/view'
 import { useObsidian } from '../../obsidian/useObsidian'
 import { useEditTodoModal } from '../edit/useEditTodoModal'
 import todoRepository from '../repository'
+import { formatLocalCalendarDate } from '../wayfinder'
 import { CreateTodoModal } from './modal'
 import { usePostHog } from 'posthog-js/react'
 
@@ -27,6 +29,7 @@ export function useCreateTodoModal(): [
 	const [presentToast] = useIonToast()
 	const { isConfigured: isObsidianConfigured, createAndOpenNote } =
 		useObsidian()
+	const { isTodayView, query } = useView()
 	const [presentEditTodoModal] = useEditTodoModal()
 	const titleInput = useRef<HTMLIonInputElement>(null)
 	const todoRef = useRef<Todo>(undefined)
@@ -56,6 +59,7 @@ export function useCreateTodoModal(): [
 			await db.transaction(
 				'rw',
 				db.wayfinderOrder,
+				db.todayOrder,
 				db.todos,
 				async () => {
 					const createdTodoId = await db.todos.add({
@@ -69,7 +73,10 @@ export function useCreateTodoModal(): [
 					})
 					createdTodoIdentifier = createdTodoId.toString()
 					if (location === ListType.wayfinder) {
-						await todoRepository.addToTopOfWayfinder(createdTodoIdentifier)
+						await todoRepository.addToTopOfWayfinder(
+							createdTodoIdentifier,
+							isTodayView && !query ? formatLocalCalendarDate() : undefined,
+						)
 					}
 				},
 			)
@@ -86,7 +93,7 @@ export function useCreateTodoModal(): [
 				)
 			}
 		},
-		[createAndOpenNote, isObsidianConfigured],
+		[createAndOpenNote, isObsidianConfigured, isTodayView, query],
 	)
 
 	return [

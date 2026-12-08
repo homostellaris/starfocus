@@ -201,7 +201,7 @@ function createControllerHarness({
 		targets: sampleTargets,
 		starRoles: sampleRoles,
 		currentTargetIndex: 0,
-		activeStarRoles: [...sampleRoles.map((role) => role.id), ''],
+		activeStarRoles: ['today'],
 	})
 
 	function dispatchWindowPointerEvent(event: PointerEvent) {
@@ -470,7 +470,7 @@ test('accepts a new pointerdown during cancelling animation from the current rol
 
 	const nextSwipeOverlay = harness.getLatestOverlayState()
 	expect(nextSwipeOverlay.phase).toBe('swiping')
-	expect(nextSwipeOverlay.fromTarget?.title).toBe('All')
+	expect(nextSwipeOverlay.fromTarget?.title).toBe('Today')
 	expect(nextSwipeOverlay.toTarget?.title).toBe('No star role')
 	expect(nextSwipeOverlay.closingOpacity).toBe(1)
 })
@@ -562,7 +562,7 @@ test('preserves the first committed role if a second rapid swipe is cancelled', 
 	)
 })
 
-test('swiping backward from No star role returns to All and swiping backward from All wraps to the last role', () => {
+test('swiping backward from No star role returns to Today and swiping backward from Today wraps to All', () => {
 	const harness = createControllerHarness()
 
 	harness.controller.syncViewState({
@@ -573,17 +573,15 @@ test('swiping backward from No star role returns to All and swiping backward fro
 	})
 
 	harness.performHorizontalSwipe({ deltaX: 140, pointerId: 1 })
-	expect(harness.appliedRoleSelections).toEqual([
-		['role-father', 'role-partner', 'role-engineer', ''],
-	])
-	expect(harness.getLatestOverlayState().toTarget?.title).toBe('All')
+	expect(harness.appliedRoleSelections).toEqual([['today']])
+	expect(harness.getLatestOverlayState().toTarget?.title).toBe('Today')
 
 	harness.performHorizontalSwipe({ deltaX: 140, pointerId: 2 })
 	expect(harness.appliedRoleSelections).toEqual([
+		['today'],
 		['role-father', 'role-partner', 'role-engineer', ''],
-		['role-engineer'],
 	])
-	expect(harness.getLatestOverlayState().toTarget?.title).toBe('Engineer')
+	expect(harness.getLatestOverlayState().toTarget?.title).toBe('All')
 })
 
 test('handles null or non-element targets safely without throwing', () => {

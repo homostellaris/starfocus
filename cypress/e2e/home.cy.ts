@@ -37,6 +37,9 @@ describe('star sort', () => {
 		cy.get('#view-menu-button').click()
 		cy.get('#view-menu ion-segment').should('be.visible')
 		cy.get('#view-menu ion-segment-button[value="star"]').click({ force: true })
+		cy.get('#view-menu [data-testid="view-menu-all"] ion-button[aria-label="Focus All"]').click({
+			force: true,
+		})
 		// Ionic menu animation must complete before toggle() will close it
 		cy.wait(500)
 		cy.get('#view-menu-button').click({ force: true })
@@ -140,6 +143,9 @@ describe('wayfinder', () => {
 		cy.get('#edit-todo-modal').should('not.exist')
 
 		cy.get('#wayfinder [data-class="todo"]').should('not.exist')
+		cy.get('#database').should('not.exist')
+
+		focusAllView()
 		cy.get('#database').contains('take the bins out')
 	})
 
@@ -211,9 +217,30 @@ describe('wayfinder', () => {
 			const idB = todos.find(t => t.title === 'todo B')?.id
 			const idC = todos.find(t => t.title === 'todo C')?.id
 
-			if (idA) await db.wayfinderOrder.update(idA, { order: 'baaaaaaaaa' })
-			if (idB) await db.wayfinderOrder.update(idB, { order: 'baaaaaaaab' })
-			if (idC) await db.wayfinderOrder.update(idC, { order: 'z' })
+			if (idA) {
+				await db.wayfinderOrder.update(idA, {
+					order: 'baaaaaaaaa',
+				})
+				await db.todayOrder.update(idA, {
+					todayOrder: 'baaaaaaaaa',
+				})
+			}
+			if (idB) {
+				await db.wayfinderOrder.update(idB, {
+					order: 'baaaaaaaab',
+				})
+				await db.todayOrder.update(idB, {
+					todayOrder: 'baaaaaaaab',
+				})
+			}
+			if (idC) {
+				await db.wayfinderOrder.update(idC, {
+					order: 'z',
+				})
+				await db.todayOrder.update(idC, {
+					todayOrder: 'z',
+				})
+			}
 		})
 
 		cy.reload()
@@ -241,13 +268,20 @@ describe('wayfinder', () => {
 		cy.get('#wayfinder [data-class="todo"]').eq(1).find('[data-class="title"]').should('have.text', 'todo C')
 		cy.get('#wayfinder [data-class="todo"]').eq(2).find('[data-class="title"]').should('have.text', 'todo B')
 
-		// Verify that all order strings in DB are rebalanced (length === 1)
+		// Verify that all Today order strings in DB are rebalanced (length === 1) without altering wayfinderOrder
 		cy.db(async db => {
-			const items = await db.wayfinderOrder.orderBy('order').toArray()
-			expect(items).to.have.length(3)
-			items.forEach(item => {
-				expect(item.order.length).to.eq(1)
+			const todayItems = await db.todayOrder.toArray()
+			expect(todayItems).to.have.length(3)
+			todayItems.forEach(item => {
+				expect(item.todayOrder.length).to.eq(1)
 			})
+			const wayfinderItems = await db.wayfinderOrder.toArray()
+			const orderByTodoId = new Map(
+				wayfinderItems.map(item => [item.todoId, item.order]),
+			)
+			const todos = await db.todos.toArray()
+			const idC = todos.find(t => t.title === 'todo C')?.id
+			expect(orderByTodoId.get(idC!)).to.eq('z')
 		})
 	})
 	it.skip('can move todos between lists')
@@ -316,7 +350,7 @@ describe('search', () => {
 	})
 
 	it('can search for a todo by title', () => {
-		assertLists([], ['eat a bin', 'walk the dog', 'take the bins out'])
+		assertLists([], [])
 		cy.document().trigger('keydown', { key: '/', code: 'Slash', bubbles: true })
 		cy.get('#search-modal ion-searchbar input').should('be.focused')
 		cy.window().then(win => {
@@ -457,14 +491,20 @@ it('works', () => {
 	cy.get('#log-and-wayfinder').contains('be silly together').click()
 	cy.get('#todo-action-sheet').should('be.visible')
 	cy.get('#todo-action-sheet').contains('Move to database').click()
-	cy.get('#database').contains('be silly together')
 	cy.get('#todo-action-sheet').should('not.exist')
 
 	cy.get('#log-and-wayfinder').contains('plan birthday day out').click()
 	cy.get('#todo-action-sheet').should('be.visible')
 	cy.get('#todo-action-sheet').contains('Move to database').click()
-	cy.get('#database').contains('plan birthday day out')
 	cy.get('#todo-action-sheet').should('not.exist')
+
+	// Database is hidden on the normal Today view when planning mode is off
+	cy.get('#database').should('not.exist')
+	assertLists(['take the bins out'], [])
+
+	focusAllView()
+	cy.get('#database').contains('be silly together')
+	cy.get('#database').contains('plan birthday day out')
 
 	assertLists(
 		['take the bins out'],
@@ -570,6 +610,20 @@ function createTodo({
 	cy.get('#create-todo-modal').should('not.exist')
 }
 
+function focusAllView() {
+	cy.get('#log-and-wayfinder').should('be.visible')
+	cy.get('#view-menu-button').should('be.visible').click()
+	cy.get('#view-menu').should('be.visible')
+	cy.get(
+		'#view-menu [data-testid="view-menu-all"] ion-button[aria-label="Focus All"]',
+	).click({ force: true })
+	// Ionic menu animation must complete before toggle() will close it
+	cy.wait(500)
+	cy.get('#view-menu-button').click({ force: true })
+	cy.get('#view-menu').should('not.be.visible')
+	cy.get('ion-fab>ion-fab-button').should('be.visible')
+}
+
 describe('duplicate todo detector', () => {
 	it('shows ambient chips in modal top bar for similar tasks without blocking creation', () => {
 		createTodo({ title: 'Plan starship expedition' })
@@ -641,6 +695,11 @@ describe('mobile visual gutter layout', () => {
 				todoId: wayfinderId,
 				order: 'a0',
 				snoozedUntil: new Date(),
+			})
+			await db.todayOrder.add({
+				todoId: wayfinderId,
+				pickedDate: dayjs().format('YYYY-MM-DD'),
+				todayOrder: 'a0',
 			})
 
 			await db.visits.bulkAdd([
@@ -777,6 +836,11 @@ describe('starship trajectory layout', () => {
 				todoId,
 				order: 'a0',
 			})
+			await db.todayOrder.add({
+				todoId,
+				pickedDate: dayjs().format('YYYY-MM-DD'),
+				todayOrder: 'a0',
+			})
 		})
 
 		cy.contains('[data-class="todo"]', 'Short list todo').should('be.visible')
@@ -807,10 +871,18 @@ describe('starship trajectory layout', () => {
 				{ allKeys: true },
 			)) as string[]
 
+			const todayDate = dayjs().format('YYYY-MM-DD')
 			await db.wayfinderOrder.bulkAdd(
 				todoIds.map((todoId, index) => ({
 					todoId,
 					order: `a${String(index).padStart(3, '0')}`,
+				})),
+			)
+			await db.todayOrder.bulkAdd(
+				todoIds.map((todoId, index) => ({
+					todoId,
+					pickedDate: todayDate,
+					todayOrder: `a${String(index).padStart(3, '0')}`,
 				})),
 			)
 		})

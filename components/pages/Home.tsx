@@ -21,6 +21,7 @@ import dayjs from 'dayjs'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
 	add,
+	analyticsSharp,
 	arrowUpSharp,
 	checkmarkSharp,
 	chevronDownOutline,
@@ -42,10 +43,10 @@ import React, {
 	useRef,
 	useState,
 } from 'react'
+import { cn } from '../common/cn'
 import { Header } from '../common/Header'
 import Placeholder from '../common/Placeholder'
 import { StarRoleIcon } from '../common/StarRoleIcon'
-import order, { calculateReorderIndices, MAX_ORDER_KEY_LENGTH } from '../common/order'
 import {
 	db,
 	ListType,
@@ -57,6 +58,7 @@ import {
 } from '../db'
 import ErrorBoundary from '../ErrorBoundary'
 import { markdownExportService } from '../export/markdownExportService'
+import { PlanningHeaderControls } from '../focus/PlanningHeaderControls'
 import { ViewMenu } from '../focus/ViewMenu'
 import StarRoleSwitcherOverlay from '../focus/StarRoleSwitcherOverlay'
 import { useStarRoleSwipe } from '../focus/useStarRoleSwipe'
@@ -64,15 +66,29 @@ import useView, { ViewProvider } from '../focus/view'
 import Mood from '../mood'
 import { MoodProvider } from '../mood/MoodContext'
 import { matchesQuery } from '../search/matchesQuery'
-import { TodoCard, TodoListItem } from '../todos'
+import { DatabaseCards, TodoListItem } from '../todos'
 import PulseGraph from '../todos/PulseGraph'
 import { useTodoActionSheet } from '../todos/TodoActionSheet'
+import { useToggleTodaySelection } from '../todos/useToggleTodaySelection'
 import useTodoContext, { TodoContextProvider } from '../todos/TodoContext'
 import { useCreateTodoModal } from '../todos/create/useCreateTodoModal'
 import { groupByCompletedAt } from '../todos/groupTodosByCompletedAt'
 import todoRepository from '../todos/repository'
-import { starSort, StarRoleOrderMap } from '../todos/starSort'
-import { attachWayfinderMetadata } from '../todos/wayfinder'
+import { sortByStarPoints, starSort, StarRoleOrderMap } from '../todos/starSort'
+import {
+	attachTodayMetadata,
+	attachWayfinderMetadata,
+	formatLocalCalendarDate,
+	groupPreviousDayWayfinderItems,
+	indexActiveTodosById,
+	isPickedForToday,
+	type PreviousDayWayfinderGroup,
+	selectDatabaseExcludedTodoIds,
+	selectPermanentWayfinderItems,
+	selectTodayWayfinderItems,
+	shouldShowDatabaseSection,
+	shouldShowWayfinderPlanButton,
+} from '../todos/wayfinder'
 import { useSnoozeTodoModal } from '../todos/snooze/useSnoozeTodoModal'
 import { useTodoPopover } from '../todos/useTodoPopover'
 import { SettingsMenu } from '../settings/SettingsMenu'
@@ -116,12 +132,31 @@ function HomeShell({
 	searchModalRef: RefObject<HTMLIonModalElement | null>
 }) {
 	const starRoles = useLiveQuery(() => db.starRoles.toArray())
+	const {
+		isPlanningMode,
+		selectedForTodayCount,
+		setIsPlanningMode,
+	} = useView()
 	const { headerTitle, onPointerDown, overlayProps } =
 		useStarRoleSwipe(starRoles)
 
 	return (
 		<IonPage id="main-content">
-			<Header title={headerTitle}></Header>
+			<Header
+				title={isPlanningMode ? 'Planning' : headerTitle}
+				toolbarClassName={
+					isPlanningMode
+						? 'border-b border-amber-400/40 [--background:rgba(245,158,11,0.08)]'
+						: undefined
+				}
+			>
+				{isPlanningMode && (
+					<PlanningHeaderControls
+						onFinish={() => setIsPlanningMode(false)}
+						selectedForTodayCount={selectedForTodayCount}
+					/>
+				)}
+			</Header>
 			<TodoLists
 				onContentPointerDown={onPointerDown}
 				openSearchRef={openSearchRef}
@@ -164,9 +199,30 @@ export const TodoLists = ({
 
 	// Creating todo stuff
 	const fab = useRef<HTMLIonFabElement>(null)
-	const { focusedStarRole, inActiveStarRoles, query, setQuery } = useView()
+	const {
+		focusedStarRole,
+		inActiveStarRoles,
+		isPlanningMode,
+		isTodaySelectionLoaded,
+		isTodayView,
+		query,
+		selectedForTodayCount,
+		setIsPlanningMode,
+		setQuery,
+		todayDate,
+	} = useView()
+	const hasPlannedForToday = selectedForTodayCount > 0
+	const isTodayScopedView = isTodayView && !query
+	const isTodayPlanningView = isTodayScopedView && isPlanningMode
+	const isPlanningActive = isPlanningMode && !query
+	const showDatabaseSection = shouldShowDatabaseSection({
+		isTodayView,
+		isPlanningMode,
+		query,
+	})
 	const [presentCreateTodoModal] = useCreateTodoModal()
 	const [presentTodoActionSheet] = useTodoActionSheet()
+	const toggleTodaySelection = useToggleTodaySelection()
 	const openCreateTodoModal = useCallback(() => {
 		presentCreateTodoModal({
 			onWillDismiss: () => {
@@ -201,20 +257,32 @@ export const TodoLists = ({
 	const asteroidFieldCount = useLiveQuery(() => db.asteroidFieldOrder.count())
 	useEffect(() => {
 		if (asteroidFieldCount && asteroidFieldCount > 0) {
-			todoRepository.migrateAsteroidFieldToWayfinder()
+			todoRepository.migrateAsteroidFieldToWayfinder().catch(error => {
+				console.error('Failed to migrate asteroid field to wayfinder:', error)
+			})
 		}
 	}, [asteroidFieldCount])
 
 	useEffect(() => {
-		todoRepository.pruneOrphanedWayfinderEntries()
+		todoRepository.pruneOrphanedWayfinderEntries().catch(error => {
+			console.error('Failed to prune orphaned wayfinder entries:', error)
+		})
+		todoRepository.pruneOrphanedTodayEntries().catch(error => {
+			console.error('Failed to prune orphaned today entries:', error)
+		})
 	}, [])
 
 	const data = useLiveQuery<{
+		activeTodayDate: string
 		log: LogTodoListItem[]
 		visits: LogTodoListItem[]
 		wayfinder: WayfinderTodoListItem[]
+		wayfinderTodoIds: string[]
+		todayPickedTodoIds: string[]
+		previousDayPickGroups: PreviousDayWayfinderGroup[]
 		database: Todo[]
 	}>(async () => {
+		const activeTodayDate = formatLocalCalendarDate()
 		const logTodosPromise = db.todos
 			.orderBy('completedAt')
 			.reverse()
@@ -258,85 +326,151 @@ export const TodoLists = ({
 		const starRoleOrderMap: StarRoleOrderMap = new Map()
 		if (wayfinderOrderMode === 'star') {
 			const starRolesOrder = await db.starRolesOrder.toArray()
-			starRolesOrder.forEach(({ starRoleId, order: o }) => {
-				starRoleOrderMap.set(starRoleId, o)
+			starRolesOrder.forEach(({ starRoleId, order: roleOrder }) => {
+				starRoleOrderMap.set(starRoleId, roleOrder)
 			})
 		}
 
-		const wayfinderOrder = await db.wayfinderOrder.orderBy('order').toArray()
+		const [wayfinderOrder, todayOrder] = await Promise.all([
+			db.wayfinderOrder.toArray(),
+			db.todayOrder.toArray(),
+		])
 		const wayfinderTodoIds = wayfinderOrder.map(({ todoId }) => todoId)
+		const todayTodoIds = todayOrder.map(({ todoId }) => todoId)
+		const allOrderTodoIds = Array.from(
+			new Set([...wayfinderTodoIds, ...todayTodoIds]),
+		)
 		const wayfinderTodosPromise = Promise.all([
-			db.todos.bulkGet(wayfinderTodoIds),
-			db.visits.where('todoId').anyOf(wayfinderTodoIds).toArray(),
-		]).then(([wayfinderTodos, visits]) => {
-			const hasOrphanedWayfinderEntries = wayfinderTodos.some(
-				todo => todo === undefined || Boolean(todo.completedAt),
+			db.todos.bulkGet(allOrderTodoIds),
+			db.visits.where('todoId').anyOf(allOrderTodoIds).toArray(),
+		]).then(([orderTodos, visits]) => {
+			const { todoById, hasOrphanedEntries } = indexActiveTodosById(
+				allOrderTodoIds,
+				orderTodos,
 			)
-			if (hasOrphanedWayfinderEntries) {
+			if (hasOrphanedEntries) {
 				setTimeout(() => {
-					todoRepository.pruneOrphanedWayfinderEntries()
+					todoRepository.pruneOrphanedWayfinderEntries().catch(error => {
+						console.error('Failed to prune orphaned wayfinder entries:', error)
+					})
+					todoRepository.pruneOrphanedTodayEntries().catch(error => {
+						console.error('Failed to prune orphaned today entries:', error)
+					})
 				}, 0)
 			}
 
-			const filtered = attachWayfinderMetadata(
+			const wayfinderTodos = wayfinderTodoIds.map(id => todoById.get(id))
+			const todayTodos = todayTodoIds.map(id => todoById.get(id))
+
+			const wayfinderItems = attachWayfinderMetadata(
 				wayfinderTodos,
 				visits,
 				wayfinderOrder,
 				query,
 				inActiveStarRoles,
+				todayOrder,
+			)
+			const todayCandidateItems = attachTodayMetadata(
+				todayTodos,
+				visits,
+				todayOrder,
+				wayfinderOrder,
+				query,
+				inActiveStarRoles,
+			)
+			const allTodayItems = attachTodayMetadata(
+				todayTodos,
+				visits,
+				todayOrder,
+				wayfinderOrder,
+				'',
+				() => true,
 			)
 
-			if (wayfinderOrderMode === 'star') {
-				return starSort(filtered, starRoleOrderMap).map((todo, index) => ({
-					...todo,
-					order: index.toString(),
-				}))
-			}
+			const todayWayfinder = selectTodayWayfinderItems(
+				todayCandidateItems,
+				activeTodayDate,
+			)
+			const allTodayPicked = selectTodayWayfinderItems(
+				allTodayItems,
+				activeTodayDate,
+			)
+			const permanentWayfinder = selectPermanentWayfinderItems(wayfinderItems)
+			const activeWayfinder = isTodayScopedView
+				? todayWayfinder
+				: permanentWayfinder
 
-			return filtered
+			const previousDayPickGroups = isTodayPlanningView
+				? groupPreviousDayWayfinderItems(todayCandidateItems, activeTodayDate)
+				: []
+
+			const orderedWayfinder =
+				wayfinderOrderMode === 'star'
+					? starSort(activeWayfinder, starRoleOrderMap).map(
+							(todo, index) => ({
+								...todo,
+								...(todo.order !== undefined ? { order: index.toString() } : {}),
+							}),
+						)
+					: activeWayfinder
+
+			return {
+				todayPickedTodoIds: allTodayPicked.map(item => item.id),
+				wayfinder: orderedWayfinder,
+				previousDayPickGroups,
+			}
 		})
 
-		const databaseTodosPromise =
-			wayfinderOrderMode === 'star'
-				? db.todos
-						.where('id')
-						.noneOf(wayfinderTodoIds)
-						.and(
-							todo =>
-								todo.completedAt === undefined &&
-								matchesQuery(query, todo) &&
-								(Boolean(query) || inActiveStarRoles(todo)),
-						)
-						.toArray()
-						.then(todos =>
-							starSort(todos, starRoleOrderMap).slice(0, databaseLimit),
-						)
-				: db.todos
-						.where('id')
-						.noneOf(wayfinderTodoIds)
-						.and(
-							todo =>
-								todo.completedAt === undefined &&
-								matchesQuery(query, todo) &&
-								(Boolean(query) || inActiveStarRoles(todo)),
-						)
-						.reverse()
-						.limit(databaseLimit)
-						.toArray()
+		const excludedDatabaseTodoIds = selectDatabaseExcludedTodoIds(
+			wayfinderOrder,
+			todayOrder,
+			isTodayScopedView,
+		)
+		const matchingDatabaseTodosCollection = db.todos
+			.where('id')
+			.noneOf(excludedDatabaseTodoIds)
+			.and(
+				todo =>
+					todo.completedAt === undefined &&
+					matchesQuery(query, todo) &&
+					(Boolean(query) || inActiveStarRoles(todo)),
+			)
 
-		const [log, visits, wayfinder, database] = await Promise.all([
+		const databaseTodosPromise = showDatabaseSection
+			? matchingDatabaseTodosCollection
+					.reverse()
+					.toArray()
+					.then(todos => sortByStarPoints(todos).slice(0, databaseLimit))
+			: Promise.resolve([])
+
+		const [log, visits, wayfinderResult, database] = await Promise.all([
 			logTodosPromise,
 			visitsPromise,
 			wayfinderTodosPromise,
 			databaseTodosPromise,
 		])
+
 		return {
+			activeTodayDate,
 			log: log.reverse(),
 			visits: visits,
-			wayfinder,
+			wayfinder: wayfinderResult.wayfinder,
+			wayfinderTodoIds,
+			todayPickedTodoIds: wayfinderResult.todayPickedTodoIds,
+			previousDayPickGroups: wayfinderResult.previousDayPickGroups,
 			database: database,
 		}
-	}, [inActiveStarRoles, databaseLimit, logLimit, query, wayfinderOrderMode])
+	}, [
+		inActiveStarRoles,
+		isTodayPlanningView,
+		isTodayScopedView,
+		showDatabaseSection,
+		databaseLimit,
+		logLimit,
+		query,
+		todayDate,
+		wayfinderOrderMode,
+	])
 
 	const loading = data === undefined
 
@@ -394,6 +528,7 @@ export const TodoLists = ({
 					action: 'scroll_to_next_todo',
 				})
 			} else if (event.key === 'i') {
+				if (!showDatabaseSection) return
 				event.preventDefault()
 				document.getElementById('database')?.scrollIntoView({
 					behavior: 'smooth',
@@ -408,11 +543,242 @@ export const TodoLists = ({
 		return () => {
 			document.removeEventListener('keydown', handleKeyDown)
 		}
-	}, [contentRef, fab, nextTodoPosition, openCreateTodoModal, posthog])
+	}, [
+		contentRef,
+		fab,
+		nextTodoPosition,
+		openCreateTodoModal,
+		posthog,
+		showDatabaseSection,
+	])
 
 	const [presentSnoozeTodoModal] = useSnoozeTodoModal()
 	const [presentCompletionPopover] = useTodoPopover()
 	const { helpEnabled } = useHelp()
+
+	const starRoleById = useMemo(
+		() => new Map(starRoles?.map(starRole => [starRole.id, starRole])),
+		[starRoles],
+	)
+
+	const wayfinderTodoIdSet = useMemo(
+		() => new Set(data?.wayfinderTodoIds || []),
+		[data?.wayfinderTodoIds],
+	)
+
+	const todayPickedTodoIdSet = useMemo(
+		() => new Set(data?.todayPickedTodoIds || []),
+		[data?.todayPickedTodoIds],
+	)
+
+	const handleLogCompletionChange = useCallback(
+		async (todo: LogTodoListItem) => {
+			if (todo.visits) {
+				alert('Deletion of visits not implemented yet')
+				return
+			}
+			await markdownExportService.requestPermissionIfNeeded()
+			await todoRepository.uncomplete(
+				todo,
+				isTodayScopedView ? formatLocalCalendarDate() : undefined,
+			)
+			setLogLimit(limit => limit - 1)
+			posthog.capture('todo_uncompleted', {
+				todo_id: todo.id,
+				location: 'log',
+			})
+		},
+		[isTodayScopedView, posthog],
+	)
+
+	const renderLogTodoItem = useCallback(
+		(todo: LogTodoListItem, activeTodayDate: string) => (
+			<TodoListItem
+				key={
+					todo.visits === true
+						? `${todo.id}-${todo.completedAt}`
+						: todo.id
+				}
+				isPickedForToday={isPlanningActive && todayPickedTodoIdSet.has(todo.id)}
+				isPlanningMode={isPlanningActive}
+				onClick={async () => {
+					if (isPlanningActive) {
+						await toggleTodaySelection(todo.id, activeTodayDate, 'log')
+						return
+					}
+					presentTodoActionSheet(todo)
+				}}
+				onCompletionChange={() => handleLogCompletionChange(todo)}
+				starRole={todo.starRole ? starRoleById.get(todo.starRole) : undefined}
+				todo={todo}
+			>
+				<VisitInfo todo={todo} />
+			</TodoListItem>
+		),
+		[
+			handleLogCompletionChange,
+			isPlanningActive,
+			presentTodoActionSheet,
+			starRoleById,
+			todayPickedTodoIdSet,
+			toggleTodaySelection,
+		],
+	)
+
+	const applyTodoCompletionChange = useCallback(
+		async (
+			checked: boolean,
+			todo: WayfinderTodoListItem,
+			location: 'wayfinder' | 'recent',
+		) => {
+			await markdownExportService.requestPermissionIfNeeded()
+			if (checked) {
+				await todoRepository.complete(todo)
+				setLogLimit(limit => limit + 1)
+				posthog.capture('todo_completed', {
+					location,
+					has_star_role: !!todo.starRole,
+					star_points: todo.starPoints,
+				})
+			} else {
+				await todoRepository.uncomplete(
+					todo,
+					isTodayScopedView ? formatLocalCalendarDate() : undefined,
+				)
+				setLogLimit(limit => limit - 1)
+				posthog.capture('todo_uncompleted', {
+					todo_id: todo.id,
+					location,
+				})
+			}
+		},
+		[isTodayScopedView, posthog],
+	)
+
+	const handleWayfinderCompletionChange = useCallback(
+		async (
+			checkboxEvent: TodoCompletionChangeEvent,
+			todo: WayfinderTodoListItem,
+			location: 'wayfinder' | 'recent',
+		) => {
+			if (!todo.starPoints) {
+				await applyTodoCompletionChange(
+					checkboxEvent.detail.checked,
+					todo,
+					location,
+				)
+				return
+			}
+
+			presentCompletionPopover(checkboxEvent, todo, {
+				onDidDismiss: async overlayEvent => {
+					if (overlayEvent.detail.role === 'visit') {
+						await db.visits.add({
+							todoId: todo.id,
+							date: new Date(),
+						})
+						posthog.capture('todo_visited', {
+							todo_id: todo.id,
+						})
+					} else if (overlayEvent.detail.role === 'snooze') {
+						await db.visits.add({
+							todoId: todo.id,
+							date: new Date(),
+						})
+						posthog.capture('todo_visited', {
+							todo_id: todo.id,
+						})
+						presentSnoozeTodoModal(todo, ListType.wayfinder)
+					} else if (overlayEvent.detail.role === 'complete') {
+						await applyTodoCompletionChange(
+							checkboxEvent.detail.checked,
+							todo,
+							location,
+						)
+					}
+				},
+			})
+		},
+		[
+			applyTodoCompletionChange,
+			posthog,
+			presentCompletionPopover,
+			presentSnoozeTodoModal,
+		],
+	)
+
+	const openWayfinderActionSheet = useCallback(
+		(todo: WayfinderTodoListItem, activeTodayDate: string) => {
+			presentTodoActionSheet(todo, {
+				buttons: [
+					{
+						icon: arrowUpSharp,
+						text: 'Move to top',
+						data: {
+							action: 'top',
+						},
+						handler: async () => {
+							if (isTodayScopedView) {
+								await todoRepository.moveToTopOfToday(
+									todo.id,
+									activeTodayDate,
+								)
+								return
+							}
+
+							await todoRepository.moveToTopOfWayfinder(todo.id)
+						},
+					},
+					{
+						icon: snowSharp,
+						text: 'Move to database',
+						data: {
+							action: 'database',
+						},
+						handler: async () => {
+							await db.transaction(
+								'rw',
+								db.wayfinderOrder,
+								db.todayOrder,
+								async () => {
+									await Promise.all([
+										db.wayfinderOrder.delete(todo.id),
+										db.todayOrder.delete(todo.id),
+									])
+								},
+							)
+							posthog.capture('todo_moved', {
+								from_list: 'wayfinder',
+								to_list: 'database',
+								has_star_role: !!todo.starRole,
+								star_points: todo.starPoints,
+							})
+						},
+					},
+					...(wayfinderTodoIdSet.has(todo.id)
+						? [
+								{
+									icon: timeSharp,
+									text: 'Snooze',
+									data: {
+										action: 'snooze',
+									},
+									handler: () =>
+										presentSnoozeTodoModal(todo, ListType.wayfinder),
+								},
+							]
+						: []),
+				],
+			})
+		},
+		[
+			isTodayScopedView,
+			posthog,
+			presentSnoozeTodoModal,
+			presentTodoActionSheet,
+			wayfinderTodoIdSet,
+		],
+	)
 
 	// Ionic's React wrapper registers camelCase "pointerDown" instead of "pointerdown" on web components, so attach natively.
 	useEffect(() => {
@@ -459,7 +825,7 @@ export const TodoLists = ({
 					<IonButton
 						id="view-menu-button"
 						onClick={
-							isScrolling
+							isScrolling && showDatabaseSection
 								? () =>
 										document
 											.getElementById('database')
@@ -472,7 +838,9 @@ export const TodoLists = ({
 					>
 						<IonIcon
 							slot="icon-only"
-							icon={isScrolling ? snowSharp : filterSharp}
+							icon={
+								isScrolling && showDatabaseSection ? snowSharp : filterSharp
+							}
 						></IonIcon>
 					</IonButton>
 				</div>
@@ -509,91 +877,134 @@ export const TodoLists = ({
 							</div>
 						) : (
 							<>
-								<IonButton
-									aria-label="Load more log todos"
-									color="medium"
-									expand="full"
-									fill="clear"
-									onClick={() => {
-										setLogLimit(limit => {
-											const newLimit = limit + 10
-											posthog.capture('load_more_log', { new_limit: newLimit })
-											return newLimit
-										})
-									}}
-									size="small"
-								>
-									<IonIcon
-										slot="icon-only"
-										icon={chevronUpOutline}
-									></IonIcon>
-								</IonButton>
+								{!isTodayPlanningView && (
+									<IonButton
+										aria-label="Load more log todos"
+										color="medium"
+										expand="full"
+										fill="clear"
+										onClick={() => {
+											setLogLimit(limit => {
+												const newLimit = limit + 10
+												posthog.capture('load_more_log', { new_limit: newLimit })
+												return newLimit
+											})
+										}}
+										size="small"
+									>
+										<IonIcon
+											slot="icon-only"
+											icon={chevronUpOutline}
+										></IonIcon>
+									</IonButton>
+								)}
 								<IonList
-									className="relative mr-1 [contain:none] ion-no-padding"
+									className={cn(
+										'relative mr-1 [contain:none] ion-no-padding',
+										isTodayPlanningView && 'mt-8',
+									)}
 									id="log-and-wayfinder"
 								>
-									{(data.log.length === 0 || helpEnabled) && (
-										<Placeholder heading="Log">
-											A chronological list of your completed objectives. It
-											represents your journey up until today and makes it is
-											easy to remind yourself what you did in the past.
-										</Placeholder>
-									)}
-									{data.log.length > 0 &&
-										logGroups.map(group => (
-											<IonItemGroup key={group.shortLabel}>
-												<JourneyLabel>
-													<TimeInfo
-														datetime={new Date().toISOString().split('T')[0]}
-													>
-														<span
-															className="inline lg:hidden"
-															title={group.shortLabel}
-														>
-															{group.shortLabel}
-														</span>
-														<span className="hidden lg:inline">
-															{group.longLabel}
-														</span>
-													</TimeInfo>
-												</JourneyLabel>
-												<div className="-mt-8">
-													{group.todos.map(todo => (
-														<TodoListItem
-															key={
-																todo.visits === true
-																	? `${todo.id}-${todo.completedAt}`
-																	: todo.id
-															}
-															onClick={_event => {
-																presentTodoActionSheet(todo)
-															}}
-															onCompletionChange={async _event => {
-																if (todo.visits) {
-																	alert(
-																		'Deletion of visits not implemented yet',
+									{isTodayPlanningView ? (
+										<>
+											{(data.previousDayPickGroups.length === 0 ||
+												helpEnabled) && (
+												<Placeholder heading="Recently selected">
+													Unfinished todos picked on previous days appear here
+													chronologically. Tap any todo to add it to Today.
+												</Placeholder>
+											)}
+											{data.previousDayPickGroups.map(group => (
+												<IonItemGroup
+													data-testid="previous-day-picks-group"
+													key={group.date}
+												>
+													<JourneyLabel>
+														<TimeInfo datetime={group.date}>
+															<span
+																className="inline lg:hidden"
+																title={group.shortLabel}
+															>
+																{group.shortLabel}
+															</span>
+															<span className="hidden lg:inline">
+																{group.longLabel}
+															</span>
+														</TimeInfo>
+													</JourneyLabel>
+													<div className="-mt-8">
+														{group.todos.map(todo => (
+															<TodoListItem
+																key={todo.id}
+																data-id={todo.id}
+																isPickedForToday={false}
+																isPlanningMode={true}
+																onClick={async () => {
+																	await toggleTodaySelection(
+																		todo.id,
+																		data.activeTodayDate,
+																		'today_log',
 																	)
-																} else {
-																	await markdownExportService.requestPermissionIfNeeded()
-																	await todoRepository.uncomplete(todo)
-																	setLogLimit(limit => limit - 1)
-																	posthog.capture('todo_uncompleted', {
-																		todo_id: todo.id,
-																		location: 'log',
-																	})
+																}}
+																onCompletionChange={checkboxEvent =>
+																	handleWayfinderCompletionChange(
+																		checkboxEvent,
+																		todo,
+																		'recent',
+																	)
 																}
-															}}
-															starRole={starRoles?.find(
-																starRole => todo.starRole === starRole.id,
+																starRole={
+																	todo.starRole
+																		? starRoleById.get(todo.starRole)
+																		: undefined
+																}
+																todo={todo}
+															>
+																<VisitInfo todo={todo} />
+															</TodoListItem>
+														))}
+													</div>
+												</IonItemGroup>
+											))}
+										</>
+									) : (
+										<>
+											{(data.log.length === 0 || helpEnabled) && (
+												<Placeholder heading="Log">
+													A chronological list of your completed objectives. It
+													represents your journey up until today and makes it is
+													easy to remind yourself what you did in the past.
+												</Placeholder>
+											)}
+											{data.log.length > 0 &&
+												logGroups.map(group => (
+													<IonItemGroup key={group.shortLabel}>
+														<JourneyLabel>
+															<TimeInfo
+																datetime={
+																	new Date().toISOString().split('T')[0]
+																}
+															>
+																<span
+																	className="inline lg:hidden"
+																	title={group.shortLabel}
+																>
+																	{group.shortLabel}
+																</span>
+																<span className="hidden lg:inline">
+																	{group.longLabel}
+																</span>
+															</TimeInfo>
+														</JourneyLabel>
+														<div className="-mt-8">
+															{group.todos.map(todo =>
+																renderLogTodoItem(todo, data.activeTodayDate),
 															)}
-															todo={todo}
-														>
-															<VisitInfo todo={todo} />
-														</TodoListItem>
-													))}
-												</div>
-											</IonItemGroup>
-										))}
+														</div>
+													</IonItemGroup>
+												))}
+										</>
+									)}
 									<IonItemGroup>
 										<JourneyLabel>
 											<TimeInfo
@@ -612,37 +1023,9 @@ export const TodoLists = ({
 											</TimeInfo>
 										</JourneyLabel>
 										<div className="-mt-8">
-											{todayGroup.todos.map(todo => (
-												<TodoListItem
-													key={
-														todo.visits === true
-															? `${todo.id}-${todo.completedAt}`
-															: todo.id
-													}
-													onClick={() => {
-														presentTodoActionSheet(todo)
-													}}
-													onCompletionChange={async _event => {
-														if (todo.visits) {
-															alert('Deletion of visits not implemented yet')
-														} else {
-															await markdownExportService.requestPermissionIfNeeded()
-															await todoRepository.uncomplete(todo)
-															setLogLimit(limit => limit - 1)
-															posthog.capture('todo_uncompleted', {
-																todo_id: todo.id,
-																location: 'log',
-															})
-														}
-													}}
-													starRole={starRoles?.find(
-														starRole => todo.starRole === starRole.id,
-													)}
-													todo={todo}
-												>
-													<VisitInfo todo={todo} />
-												</TodoListItem>
-											))}
+											{todayGroup.todos.map(todo =>
+												renderLogTodoItem(todo, data.activeTodayDate),
+											)}
 											<IonReorderGroup
 												disabled={wayfinderOrderMode === 'star'}
 												id="wayfinder"
@@ -652,48 +1035,28 @@ export const TodoLists = ({
 													// Instead we re-order right away, calculate the new order ourselves, and update the DB.
 													event.detail.complete()
 
-													/* If the todo moves down then all the todos after its target location must be nudged up
-													 * If the todo moves up then all the todos
-													 */
-													// TODO: Could make this easier with IDs in the DOM
 													const fromTodo = data.wayfinder[event.detail.from]
 													const toTodo = data.wayfinder[event.detail.to]
+													if (!fromTodo || !toTodo) return
 
-													const wayfinderTodos = await db.wayfinderOrder
-														.orderBy('order')
-														.toArray()
-													const unfilteredFromIndex = wayfinderTodos.findIndex(
-														({ todoId }) => todoId === fromTodo.id,
-													)
-													const unfilteredToIndex = wayfinderTodos.findIndex(
-														({ todoId }) => todoId === toTodo.id,
-													)
-
-													const [startIndex, endIndex] =
-														calculateReorderIndices(
-															unfilteredFromIndex,
-															unfilteredToIndex,
+													if (isTodayScopedView) {
+														await todoRepository.reorderTodayWayfinder(
+															fromTodo.id,
+															toTodo.id,
+															data.activeTodayDate,
 														)
-													const start = wayfinderTodos[startIndex]?.order
-													const end = wayfinderTodos[endIndex]?.order
-													const newOrder = order(start, end)
-
-													console.debug('Re-ordering', {
-														originalFromIndex: event.detail.from,
-														orignialToIndex: event.detail.to,
-														unfilteredFromIndex,
-														unfilteredToIndex,
-														start,
-														end,
-														newOrder,
-													})
-
-													await db.wayfinderOrder.update(fromTodo.id, {
-														order: newOrder,
-													})
-													if (newOrder.length > MAX_ORDER_KEY_LENGTH) {
-														await todoRepository.rebalanceWayfinderOrder(newOrder, 'drag_and_drop')
+														posthog.capture('todo_reordered', {
+															location: 'today_wayfinder',
+															from_index: event.detail.from,
+															to_index: event.detail.to,
+														})
+														return
 													}
+
+													await todoRepository.reorderWayfinder(
+														fromTodo.id,
+														toTodo.id,
+													)
 													posthog.capture('todo_reordered', {
 														location: 'wayfinder',
 														from_index: event.detail.from,
@@ -714,195 +1077,107 @@ export const TodoLists = ({
 															key={todo.id}
 															data-id={todo.id}
 															data-next-todo={index === 0}
-															onCompletionChange={async checkboxEvent => {
-																if (todo.starPoints) {
-																	presentCompletionPopover(checkboxEvent, todo, {
-																		onDidDismiss: async overlayEvent => {
-																			console.debug(
-																				'popover did dismiss',
-																				overlayEvent,
-																			)
-																			if (overlayEvent.detail.role === 'visit') {
-																				await db.visits.add({
-																					todoId: todo.id,
-																					date: new Date(),
-																				})
-																				posthog.capture('todo_visited', {
-																					todo_id: todo.id,
-																				})
-																			} else if (
-																				overlayEvent.detail.role === 'snooze'
-																			) {
-																				await db.visits.add({
-																					todoId: todo.id,
-																					date: new Date(),
-																				})
-																				posthog.capture('todo_visited', {
-																					todo_id: todo.id,
-																				})
-																				presentSnoozeTodoModal(
-																					todo,
-																					ListType.wayfinder,
-																				)
-																			} else if (
-																				overlayEvent.detail.role === 'complete'
-																			) {
-																				if (checkboxEvent.detail.checked) {
-																					await markdownExportService.requestPermissionIfNeeded()
-																					await todoRepository.complete(todo)
-																					setLogLimit(limit => limit + 1)
-																					posthog.capture('todo_completed', {
-																						location: 'wayfinder',
-																						has_star_role: !!todo.starRole,
-																						star_points: todo.starPoints,
-																					})
-																				} else {
-																					await markdownExportService.requestPermissionIfNeeded()
-																					await todoRepository.uncomplete(todo)
-																					setLogLimit(limit => limit - 1)
-																					posthog.capture('todo_uncompleted', {
-																						todo_id: todo.id,
-																						location: 'wayfinder',
-																					})
-																				}
-																			}
-																		},
-																	})
-																} else {
-																	if (checkboxEvent.detail.checked) {
-																		await markdownExportService.requestPermissionIfNeeded()
-																		await todoRepository.complete(todo)
-																		setLogLimit(limit => limit + 1)
-																		posthog.capture('todo_completed', {
-																			location: 'wayfinder',
-																			has_star_role: !!todo.starRole,
-																			star_points: todo.starPoints,
-																		})
-																	} else {
-																		await markdownExportService.requestPermissionIfNeeded()
-																		await todoRepository.uncomplete(todo)
-																		setLogLimit(limit => limit - 1)
-																		posthog.capture('todo_uncompleted', {
-																			todo_id: todo.id,
-																			location: 'wayfinder',
-																		})
-																	}
+															isPickedForToday={
+																(!isTodayScopedView || isPlanningActive) &&
+																isPickedForToday(todo, data.activeTodayDate)
+															}
+															isPlanningMode={isPlanningActive}
+															onCompletionChange={checkboxEvent =>
+																handleWayfinderCompletionChange(
+																	checkboxEvent,
+																	todo,
+																	'wayfinder',
+																)
+															}
+															onClick={async () => {
+																if (isPlanningActive) {
+																	await toggleTodaySelection(
+																		todo.id,
+																		data.activeTodayDate,
+																		isTodayView ? 'today' : 'role_or_all',
+																	)
+																	return
 																}
-															}}
-															onClick={() => {
-																presentTodoActionSheet(todo, {
-																	buttons: [
-																		{
-																			icon: arrowUpSharp,
-																			text: 'Move to top',
-																			data: {
-																				action: 'top',
-																			},
-																			handler: async () => {
-																				const wayfinderTodos =
-																					await db.wayfinderOrder
-																						.orderBy('order')
-																						.toArray()
-																				const newOrder = order(
-																					undefined,
-																					wayfinderTodos[0]?.order,
-																				)
 
-																				await db.wayfinderOrder.update(
-																					todo.id,
-																					{
-																						order: newOrder,
-																					},
-																				)
-																			},
-																		},
-																		{
-																			icon: snowSharp,
-																			text: 'Move to database',
-																			data: {
-																				action: 'database',
-																			},
-																			handler: async () => {
-																				db.transaction(
-																					'rw',
-																					db.wayfinderOrder,
-																					async () => {
-																						await db.wayfinderOrder.delete(
-																							todo.id,
-																						)
-																					},
-																				)
-																				posthog.capture('todo_moved', {
-																					from_list: 'wayfinder',
-																					to_list: 'database',
-																					has_star_role: !!todo.starRole,
-																					star_points: todo.starPoints,
-																				})
-																			},
-																		},
-																		{
-																			icon: timeSharp,
-																			text: 'Snooze',
-																			data: {
-																				action: 'snooze',
-																			},
-																			handler: () =>
-																				presentSnoozeTodoModal(
-																					todo,
-																					ListType.wayfinder,
-																				),
-																		},
-																	],
-																})
+																openWayfinderActionSheet(
+																	todo,
+																	data.activeTodayDate,
+																)
 															}}
 															ref={
 																index === 0
 																	? (nextTodo as any)
 																	: undefined
 															}
-															starRole={starRoles?.find(
-																starRole => todo.starRole === starRole.id,
-															)}
-															todo={{ ...todo }}
+															starRole={
+																todo.starRole
+																	? starRoleById.get(todo.starRole)
+																	: undefined
+															}
+															todo={todo}
 														>
 															<VisitInfo todo={todo} />
 														</TodoListItem>
 													))}
 											</IonReorderGroup>
+											{shouldShowWayfinderPlanButton({
+												isTodayView,
+												isTodaySelectionLoaded,
+												hasPlannedForToday,
+												isPlanningMode,
+												query,
+											}) && (
+												<WayfinderPlanButton
+													onPlan={() => setIsPlanningMode(true)}
+												/>
+											)}
 										</div>
 									</IonItemGroup>
 								</IonList>
-								{(data.database.length === 0 || helpEnabled) && (
-									<div className="bg-[--ion-item-background]">
-										<Placeholder heading="Database">
-											A searchable database of future possible objectives, as
-											infinite as the cosmos itself. You will never complete
-											them all.
-										</Placeholder>
-									</div>
+								{showDatabaseSection && (
+									<>
+										{(data.database.length === 0 || helpEnabled) && (
+											<div className="bg-[--ion-item-background]">
+												<Placeholder heading="Database">
+													A searchable database of future possible objectives,
+													as infinite as the cosmos itself. You will never
+													complete them all.
+												</Placeholder>
+											</div>
+										)}
+										{data.database.length > 0 && (
+											<Database
+												activeTodayDate={data.activeTodayDate}
+												isPlanningMode={isPlanningActive}
+												isTodayScopedView={isTodayScopedView}
+												starRoleById={starRoleById}
+												todayPickedTodoIdSet={todayPickedTodoIdSet}
+												todos={data.database}
+											/>
+										)}
+										<IonButton
+											aria-label="Load more database todos"
+											color="medium"
+											expand="full"
+											fill="clear"
+											onClick={() => {
+												setDatabaseLimit(limit => {
+													const newLimit = limit + 10
+													posthog.capture('load_more_database', {
+														new_limit: newLimit,
+													})
+													return newLimit
+												})
+											}}
+											size="small"
+										>
+											<IonIcon
+												slot="icon-only"
+												icon={chevronDownOutline}
+											></IonIcon>
+										</IonButton>
+									</>
 								)}
-								{data.database.length > 0 && <Database todos={data.database} />}
-								<IonButton
-									aria-label="Load more database todos"
-									color="medium"
-									expand="full"
-									fill="clear"
-									onClick={() => {
-										setDatabaseLimit(limit => {
-											const newLimit = limit + 10
-											posthog.capture('load_more_database', {
-												new_limit: newLimit,
-											})
-											return newLimit
-										})
-									}}
-									size="small"
-								>
-									<IonIcon
-										slot="icon-only"
-										icon={chevronDownOutline}
-									></IonIcon>
-								</IonButton>
 							</>
 						)}
 					</IonCol>
@@ -914,13 +1189,38 @@ export const TodoLists = ({
 					>
 						{focusedStarRole && (
 							<FocusedStarRolePanel
-								starRole={starRoles?.find(sr => sr.id === focusedStarRole)}
+								starRole={starRoleById.get(focusedStarRole)}
 							/>
 						)}
 					</IonCol>
 				</IonRow>
 			</IonGrid>
 		</IonContent>
+	)
+}
+
+function WayfinderPlanButton({ onPlan }: { onPlan: () => void }) {
+	return (
+		<div
+			className="flex justify-center px-2 py-2"
+			data-no-swipe="true"
+			data-testid="planning-mode-control"
+		>
+			<IonButton
+				aria-label="Plan"
+				color="warning"
+				data-testid="toggle-planning-mode"
+				fill="outline"
+				onClick={onPlan}
+				size="small"
+			>
+				<IonIcon
+					icon={analyticsSharp}
+					slot="start"
+				/>
+				Plan
+			</IonButton>
+		</div>
 	)
 }
 
@@ -944,11 +1244,31 @@ function FocusedStarRolePanel({
 	)
 }
 
-export const Database = ({ todos }: { todos: Todo[] }) => {
+export const Database = ({
+	todos,
+	isPlanningMode = false,
+	isTodayScopedView = false,
+	activeTodayDate,
+	starRoleById,
+	todayPickedTodoIdSet,
+}: {
+	todos: Todo[]
+	isPlanningMode?: boolean
+	isTodayScopedView?: boolean
+	activeTodayDate?: string
+	starRoleById?: Map<string, StarRole>
+	todayPickedTodoIdSet?: Set<string>
+}) => {
 	const posthog = usePostHog()
 	const [present] = useTodoActionSheet()
+	const toggleTodaySelection = useToggleTodaySelection()
 	const onClick = useCallback(
-		todo => {
+		async (todo: Todo) => {
+			if (isPlanningMode) {
+				await toggleTodaySelection(todo.id, activeTodayDate, 'database')
+				return
+			}
+
 			present(todo as Todo, {
 				buttons: [
 					{
@@ -958,16 +1278,10 @@ export const Database = ({ todos }: { todos: Todo[] }) => {
 							action: 'wayfinder',
 						},
 						handler: async () => {
-							db.transaction('rw', db.wayfinderOrder, async () => {
-								const wayfinderOrder = await db.wayfinderOrder
-									.orderBy('order')
-									.limit(1)
-									.keys()
-								await db.wayfinderOrder.add({
-									todoId: todo.id,
-									order: order(undefined, wayfinderOrder[0]?.toString()),
-								})
-							})
+							await todoRepository.addToTopOfWayfinder(
+								todo.id,
+								isTodayScopedView ? activeTodayDate : undefined,
+							)
 							posthog.capture('todo_moved', {
 								from_list: 'database',
 								to_list: 'wayfinder',
@@ -990,27 +1304,27 @@ export const Database = ({ todos }: { todos: Todo[] }) => {
 				],
 			})
 		},
-		[present, posthog],
+		[
+			activeTodayDate,
+			isPlanningMode,
+			isTodayScopedView,
+			present,
+			posthog,
+			toggleTodaySelection,
+		],
 	)
 
 	if (todos === undefined) return null
 
 	return (
-		<section id="database">
-			<IonGrid className="ion-no-padding ion-margin-vertical">
-				<IonRow className="gap-2">
-					{todos.map(todo => (
-						<TodoCard
-							key={todo.id}
-							onClick={_event => {
-								onClick(todo)
-							}}
-							todo={todo}
-						/>
-					))}
-				</IonRow>
-			</IonGrid>
-		</section>
+		<DatabaseCards
+			isPlanningMode={isPlanningMode}
+			isTodayScopedView={isTodayScopedView}
+			onTodoClick={onClick}
+			starRoleById={starRoleById}
+			todayPickedTodoIdSet={todayPickedTodoIdSet}
+			todos={todos}
+		/>
 	)
 }
 
@@ -1093,6 +1407,10 @@ function useCompletedTodoGroups(
 		return [logGroups, todayGroup]
 	}, [completedTodos, limit, visits])
 }
+
+type TodoCompletionChangeEvent = Parameters<
+	NonNullable<ComponentProps<typeof TodoListItem>['onCompletionChange']>
+>[0]
 
 type TodoGroup = {
 	longLabel: string

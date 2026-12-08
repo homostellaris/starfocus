@@ -1,6 +1,6 @@
 import { IonIcon } from '@ionic/react'
 import { expect, test } from 'bun:test'
-import { banSharp, rocketSharp, sparklesSharp } from 'ionicons/icons'
+import { banSharp, rocketSharp, sparklesSharp, sunnySharp } from 'ionicons/icons'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { StarRole, StarRoleGroup } from '../db'
@@ -68,42 +68,59 @@ function renderIconAttribute(icon: string): string {
 	return match?.[0] ?? ''
 }
 
-test('renders All and No star role stops with dedicated icons, View eyebrow, and mood colors', () => {
+test('renders Today, All, and No star role stops with dedicated icons, View eyebrow, and mood colors', () => {
+	const sunnyIconAttribute = renderIconAttribute(sunnySharp)
 	const sparklesIconAttribute = renderIconAttribute(sparklesSharp)
 	const banIconAttribute = renderIconAttribute(banSharp)
 	const rocketIconAttribute = renderIconAttribute(rocketSharp)
 
-	const chillHtml = renderOverlay({
+	const chillTodayToNoRoleHtml = renderOverlay({
 		fromTarget: sampleTargets[0],
 		toTarget: sampleTargets[1],
 		activeTargetIndex: 0,
 		targetIndex: 1,
 		progress: 0.45,
 	})
-	const [fromCardHtml, toCardAndRestHtml] = chillHtml.split(
+	const [todayFromCardHtml, noRoleToCardHtml] = chillTodayToNoRoleHtml.split(
 		'data-testid="switcher-to-role"',
 	)
 
-	expect(fromCardHtml).toContain('All')
-	expect(fromCardHtml).toContain('>View<')
-	expect(fromCardHtml).not.toContain('All Roles')
-	expect(fromCardHtml).toContain('data-testid="all-roles-icon"')
-	expect(fromCardHtml).toContain(sparklesIconAttribute)
-	expect(fromCardHtml).not.toContain(rocketIconAttribute)
-	expect(fromCardHtml).not.toContain('data-class="star-role-icon"')
-	expect(fromCardHtml).toContain('color="primary"')
+	expect(todayFromCardHtml).toContain('Today')
+	expect(todayFromCardHtml).toContain('>View<')
+	expect(todayFromCardHtml).toContain('data-testid="today-icon"')
+	expect(todayFromCardHtml).toContain(sunnyIconAttribute)
+	expect(todayFromCardHtml).not.toContain(rocketIconAttribute)
+	expect(todayFromCardHtml).not.toContain('data-class="star-role-icon"')
+	expect(todayFromCardHtml).toContain('color="primary"')
 
-	expect(toCardAndRestHtml).toContain('No star role')
-	expect(toCardAndRestHtml).toContain('>View<')
-	expect(toCardAndRestHtml).not.toContain('Star Role')
-	expect(toCardAndRestHtml).toContain('data-testid="no-star-role-icon"')
-	expect(toCardAndRestHtml).toContain(banIconAttribute)
-	expect(toCardAndRestHtml).not.toContain(rocketIconAttribute)
-	expect(toCardAndRestHtml).not.toContain('data-class="star-role-icon"')
-	expect(toCardAndRestHtml).not.toContain('data-star-role=')
-	expect(toCardAndRestHtml).not.toContain('color="primary"')
-	expect(toCardAndRestHtml).toContain('text-blue-300')
-	expect(toCardAndRestHtml).toContain('aria-label="No star role"')
+	expect(noRoleToCardHtml).toContain('No star role')
+	expect(noRoleToCardHtml).toContain('>View<')
+	expect(noRoleToCardHtml).not.toContain('Star Role')
+	expect(noRoleToCardHtml).toContain('data-testid="no-star-role-icon"')
+	expect(noRoleToCardHtml).toContain(banIconAttribute)
+	expect(noRoleToCardHtml).not.toContain(rocketIconAttribute)
+	expect(noRoleToCardHtml).not.toContain('data-class="star-role-icon"')
+	expect(noRoleToCardHtml).not.toContain('data-star-role=')
+	expect(noRoleToCardHtml).not.toContain('color="primary"')
+	expect(noRoleToCardHtml).toContain('text-blue-300')
+	expect(noRoleToCardHtml).toContain('aria-label="No star role"')
+
+	const chillAllToTodayHtml = renderOverlay({
+		fromTarget: sampleTargets[4],
+		toTarget: sampleTargets[0],
+		activeTargetIndex: 4,
+		targetIndex: 0,
+		progress: 0.45,
+	})
+	const [allFromCardHtml] = chillAllToTodayHtml.split(
+		'data-testid="switcher-to-role"',
+	)
+
+	expect(allFromCardHtml).toContain('All')
+	expect(allFromCardHtml).toContain('>View<')
+	expect(allFromCardHtml).toContain('data-testid="all-roles-icon"')
+	expect(allFromCardHtml).toContain(sparklesIconAttribute)
+	expect(allFromCardHtml).toContain('color="primary"')
 
 	const hypeHtml = renderOverlay(
 		{
@@ -143,7 +160,7 @@ test('renders full-screen switcher overlay with chill mood accent, streaks, dots
 	expect(html).toContain('fixed inset-0')
 	expect(html).toContain('data-testid="switcher-from-role"')
 	expect(html).toContain('data-testid="switcher-to-role"')
-	expect(html).toContain('All')
+	expect(html).toContain('Today')
 	expect(html).toContain('Father')
 	expect(html).toContain('Be present and playful')
 	expect(html).toContain('data-class="star-role-icon"')
@@ -254,7 +271,7 @@ test('shows group title as eyebrow label for grouped roles while keeping View fo
 	expect(fromCardHtml).not.toContain('Family')
 	expect(toCardAndRestHtml).toContain('Family')
 	expect(toCardAndRestHtml).not.toContain('Star Role')
-	expect(toCardAndRestHtml.match(/aria-label=/g)).toHaveLength(4)
+	expect(toCardAndRestHtml.match(/aria-label=/g)).toHaveLength(5)
 
 	const fromGroupedToUngroupedHtml = renderOverlay({
 		fromTarget: groupedTargets[2],

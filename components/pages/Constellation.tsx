@@ -135,9 +135,12 @@ function StarRolesList({
 	const groupTitleById = new Map(starRoleGroups.map(g => [g.id, g.title]))
 	const orderByRoleId = new Map(starRolesOrder.map(({ starRoleId, order }) => [starRoleId, order]))
 
-	const sortedRoles = [...starRoles].sort(
-		(a, b) => (orderByRoleId.get(a.id) ?? Infinity) - (orderByRoleId.get(b.id) ?? Infinity),
-	)
+	const sortedRoles = [...starRoles].sort((firstRole, secondRole) => {
+		const firstOrder = orderByRoleId.get(firstRole.id) ?? Number.MAX_SAFE_INTEGER
+		const secondOrder =
+			orderByRoleId.get(secondRole.id) ?? Number.MAX_SAFE_INTEGER
+		return firstOrder - secondOrder
+	})
 
 	return (
 		<IonList inset>
@@ -185,13 +188,30 @@ function useSeedMissingStarRoleOrders(
 	useEffect(() => {
 		if (!data) return
 		const [starRoles, , starRolesOrder] = data
-		const orderedIds = new Set(starRolesOrder.map(o => o.starRoleId))
-		const unordered = starRoles.filter(r => !orderedIds.has(r.id))
-		if (unordered.length === 0) return
-		const maxOrder = starRolesOrder.reduce((max, o) => Math.max(max, o.order), -1)
-		db.starRolesOrder.bulkAdd(
-			unordered.map((role, i) => ({ starRoleId: role.id, order: maxOrder + 1 + i })),
-		)
+		const orderedIds = new Set(starRolesOrder.map(orderEntry => orderEntry.starRoleId))
+		const hasMissing = starRoles.some(starRole => !orderedIds.has(starRole.id))
+		if (!hasMissing) return
+
+		void db.transaction('rw', db.starRolesOrder, async () => {
+			const existingOrders = await db.starRolesOrder.toArray()
+			const existingOrderedIds = new Set(
+				existingOrders.map(orderEntry => orderEntry.starRoleId),
+			)
+			const unordered = starRoles.filter(
+				starRole => !existingOrderedIds.has(starRole.id),
+			)
+			if (unordered.length === 0) return
+			const maxOrder = existingOrders.reduce(
+				(max, orderEntry) => Math.max(max, orderEntry.order),
+				-1,
+			)
+			await db.starRolesOrder.bulkAdd(
+				unordered.map((role, index) => ({
+					starRoleId: role.id,
+					order: maxOrder + 1 + index,
+				})),
+			)
+		})
 	}, [data])
 }
 

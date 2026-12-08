@@ -2,8 +2,10 @@ import { useIonModal } from '@ionic/react'
 import { ComponentProps, createElement, useCallback, useEffect, useRef } from 'react'
 import { ListType, Todo, db } from '../../db'
 import { markdownExportService } from '../../export/markdownExportService'
+import useView from '../../focus/view'
 import { EditTodoModal } from './modal'
 import todoRepository from '../repository'
+import { formatLocalCalendarDate } from '../wayfinder'
 import { usePostHog } from 'posthog-js/react'
 
 export function useEditTodoModal(): [
@@ -11,6 +13,7 @@ export function useEditTodoModal(): [
 	(data?: any, role?: string) => void,
 ] {
 	const posthog = usePostHog()
+	const { isTodayView, query } = useView()
 	const titleInput = useRef<HTMLIonInputElement>(null)
 	const todoRef = useRef<Todo>(undefined)
 	const locationRef = useRef<ListType>(ListType.wayfinder)
@@ -31,20 +34,27 @@ export function useEditTodoModal(): [
 		titleInput,
 	})
 
-	const editTodo = useCallback(async (updatedTodo: any, location: ListType) => {
-		await markdownExportService.requestPermissionIfNeeded()
-		await todoRepository.edit(updatedTodo, location)
-	}, [])
+	const editTodo = useCallback(
+		async (updatedTodo: any, location: ListType) => {
+			await markdownExportService.requestPermissionIfNeeded()
+			await todoRepository.edit(
+				updatedTodo,
+				location,
+				isTodayView && !query ? formatLocalCalendarDate() : undefined,
+			)
+		},
+		[isTodayView, query],
+	)
 
 	const openEditModalRef = useRef<(todo: Todo) => void>(() => {})
 
 	const openEditModal = useCallback(
 		async (todo: Todo) => {
 			todoRef.current = todo
-			const isWayfinder =
-				(todo as any).order !== undefined ||
-				(await db.wayfinderOrder.get(todo.id)) !== undefined
-			locationRef.current = isWayfinder ? ListType.wayfinder : ListType.database
+			const wayfinderEntry = await db.wayfinderOrder.get(todo.id)
+			locationRef.current = wayfinderEntry
+				? ListType.wayfinder
+				: ListType.database
 			let existingTodoToOpen: Todo | undefined
 
 			present({

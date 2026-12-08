@@ -33,7 +33,7 @@ const sampleRoles: StarRole[] = [
 	},
 ]
 
-test('buildOrderedStarRoleTargets prepends All and No star role and sorts roles by starRolesOrder', () => {
+test('buildOrderedStarRoleTargets starts on Today, steps through No star role and ordered Star Roles, and ends on All', () => {
 	const targets = buildOrderedStarRoleTargets(sampleRoles, [
 		{ starRoleId: 'role-father', order: 0 },
 		{ starRoleId: 'role-engineer', order: 1 },
@@ -41,16 +41,17 @@ test('buildOrderedStarRoleTargets prepends All and No star role and sorts roles 
 	])
 
 	expect(targets.map((target) => target.title)).toEqual([
-		'All',
+		'Today',
 		'No star role',
 		'Father',
 		'Engineer',
 		'Partner',
+		'All',
 	])
 	expect(targets[0]).toEqual({
-		kind: 'all',
-		id: null,
-		title: 'All',
+		kind: 'today',
+		id: 'today',
+		title: 'Today',
 	})
 	expect(targets[1]).toEqual({
 		kind: 'no-star-role',
@@ -59,26 +60,32 @@ test('buildOrderedStarRoleTargets prepends All and No star role and sorts roles 
 	})
 	expect(targets[2].kind).toBe('role')
 	expect(targets[2].id).toBe('role-father')
+	expect(targets[5]).toEqual({
+		kind: 'all',
+		id: null,
+		title: 'All',
+	})
 })
 
-test('resolveCurrentTargetIndex returns 0 for All, 1 for No star role, and matching index for a focused role', () => {
+test('resolveCurrentTargetIndex returns 0 for Today, last index for All, 1 for No star role, and matching index for a focused role', () => {
 	const targets = buildOrderedStarRoleTargets(sampleRoles, [
 		{ starRoleId: 'role-father', order: 0 },
 		{ starRoleId: 'role-partner', order: 1 },
 	])
 
+	expect(resolveCurrentTargetIndex(targets, ['today'], false)).toBe(0)
+	expect(resolveCurrentTargetIndex(targets, [''], false)).toBe(1)
+	expect(resolveCurrentTargetIndex(targets, ['role-partner'], false)).toBe(3)
 	expect(
 		resolveCurrentTargetIndex(
 			targets,
 			['role-father', 'role-partner', 'role-engineer', ''],
 			true,
 		),
-	).toBe(0)
-	expect(resolveCurrentTargetIndex(targets, [''], false)).toBe(1)
-	expect(resolveCurrentTargetIndex(targets, ['role-partner'], false)).toBe(3)
+	).toBe(5)
 })
 
-test('resolveAdjacentTarget steps forward and backward with circular wrapping across All, No star role, and roles', () => {
+test('resolveAdjacentTarget steps forward and backward with circular wrapping across Today, No star role, roles, and All', () => {
 	const targets = buildOrderedStarRoleTargets(sampleRoles, [
 		{ starRoleId: 'role-father', order: 0 },
 		{ starRoleId: 'role-partner', order: 1 },
@@ -90,33 +97,40 @@ test('resolveAdjacentTarget steps forward and backward with circular wrapping ac
 	)
 	expect(resolveAdjacentTarget(targets, 1, 'next')?.target.title).toBe('Father')
 	expect(resolveAdjacentTarget(targets, 4, 'next')?.target.title).toBe('All')
+	expect(resolveAdjacentTarget(targets, 5, 'next')?.target.title).toBe('Today')
 	expect(resolveAdjacentTarget(targets, 0, 'previous')?.target.title).toBe(
+		'All',
+	)
+	expect(resolveAdjacentTarget(targets, 5, 'previous')?.target.title).toBe(
 		'Engineer',
 	)
 	expect(resolveAdjacentTarget(targets, 2, 'previous')?.target.title).toBe(
 		'No star role',
 	)
 	expect(resolveAdjacentTarget(targets, 1, 'previous')?.target.title).toBe(
-		'All',
+		'Today',
 	)
 })
 
-test('resolveTargetActiveStarRoles returns all role identifiers plus unassigned for All, empty string for No star role, and single identifier for a role', () => {
+test('resolveTargetActiveStarRoles returns today sentinel for Today, all role identifiers plus unassigned for All, empty string for No star role, and single identifier for a role', () => {
 	const targets = buildOrderedStarRoleTargets(sampleRoles, [])
 
 	expect(resolveTargetActiveStarRoles(targets[0], sampleRoles)).toEqual([
-		'role-partner',
-		'role-father',
-		'role-engineer',
-		'',
+		'today',
 	])
 	expect(resolveTargetActiveStarRoles(targets[1], sampleRoles)).toEqual([''])
 	expect(resolveTargetActiveStarRoles(targets[3], sampleRoles)).toEqual([
 		'role-father',
 	])
+	expect(resolveTargetActiveStarRoles(targets[5], sampleRoles)).toEqual([
+		'role-partner',
+		'role-father',
+		'role-engineer',
+		'',
+	])
 })
 
-test('buildOrderedStarRoleTargets iterates only All, No star role, and individual star roles, skipping star role groups', () => {
+test('buildOrderedStarRoleTargets iterates Today, No star role, individual star roles, and All, skipping star role groups', () => {
 	const groupedRoles: StarRole[] = [
 		{
 			id: 'role-father',
@@ -145,15 +159,17 @@ test('buildOrderedStarRoleTargets iterates only All, No star role, and individua
 	])
 
 	expect(targets.map((target) => target.title)).toEqual([
-		'All',
+		'Today',
 		'No star role',
 		'Father',
 		'Partner',
 		'Engineer',
+		'All',
 	])
 	expect(
 		targets.every(
 			(target) =>
+				target.kind === 'today' ||
 				target.kind === 'all' ||
 				target.kind === 'no-star-role' ||
 				target.kind === 'role',
@@ -161,7 +177,7 @@ test('buildOrderedStarRoleTargets iterates only All, No star role, and individua
 	).toBe(true)
 })
 
-test('resolveStarRoleEyebrowLabel returns View for All and No star role, group title for grouped roles, and Star Role for ungrouped roles', () => {
+test('resolveStarRoleEyebrowLabel returns View for Today, All, and No star role, group title for grouped roles, and Star Role for ungrouped roles', () => {
 	const starRoleGroups: StarRoleGroup[] = [
 		{ id: 'group-family', title: 'Family' },
 		{ id: 'group-craft', title: 'Craft' },
@@ -195,15 +211,17 @@ test('resolveStarRoleEyebrowLabel returns View for All and No star role, group t
 	expect(resolveStarRoleEyebrowLabel(targets[3], starRoleGroups)).toBe(
 		'Star Role',
 	)
+	expect(resolveStarRoleEyebrowLabel(targets[4], starRoleGroups)).toBe('View')
 })
 
-test('resolveHomeHeaderTitle returns All, No star role, or current star role title', () => {
+test('resolveHomeHeaderTitle returns Today, All, No star role, or current star role title', () => {
 	const targets = buildOrderedStarRoleTargets(sampleRoles, [
 		{ starRoleId: 'role-father', order: 0 },
 		{ starRoleId: 'role-partner', order: 1 },
 		{ starRoleId: 'role-engineer', order: 2 },
 	])
 
+	expect(resolveHomeHeaderTitle(targets, ['today'], false)).toBe('Today')
 	expect(
 		resolveHomeHeaderTitle(
 			targets,
@@ -294,12 +312,13 @@ test('calculateStarRoleTransitionFrame mirrors travel direction for previous swi
 	)
 })
 
-test('resolveAdjacentTarget returns null when there are no star roles beyond All', () => {
+test('buildOrderedStarRoleTargets returns Today and All when there are no star roles, and resolveAdjacentTarget returns null for a single-element target array', () => {
 	const targets = buildOrderedStarRoleTargets([], [])
 
-	expect(targets).toHaveLength(1)
-	expect(resolveAdjacentTarget(targets, 0, 'next')).toBeNull()
-	expect(resolveAdjacentTarget(targets, 0, 'previous')).toBeNull()
+	expect(targets.map(target => target.title)).toEqual(['Today', 'All'])
+	expect(resolveAdjacentTarget(targets, 0, 'next')?.target.title).toBe('All')
+	expect(resolveAdjacentTarget([targets[0]], 0, 'next')).toBeNull()
+	expect(resolveAdjacentTarget([targets[0]], 0, 'previous')).toBeNull()
 })
 
 test('resolveCurrentTargetIndex falls back to 0 when custom multi-selection is active or role is missing', () => {
@@ -388,16 +407,17 @@ test('functions handle bad or out-of-bounds inputs safely without NaN or throwin
 	expect(resolveStarRoleEyebrowLabel(blankGroupTargets[3])).toBe('Star Role')
 })
 
-test('buildOrderedStarRoleTargets keeps unordered roles after ordered ones in their original order', () => {
+test('buildOrderedStarRoleTargets keeps unordered roles after ordered ones in their original order before All', () => {
 	const targets = buildOrderedStarRoleTargets(sampleRoles, [
 		{ starRoleId: 'role-engineer', order: 0 },
 	])
 
 	expect(targets.map(target => target.id)).toEqual([
-		null,
+		'today',
 		'',
 		'role-engineer',
 		'role-partner',
 		'role-father',
+		null,
 	])
 })

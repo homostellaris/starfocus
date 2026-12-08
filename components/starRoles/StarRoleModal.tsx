@@ -18,6 +18,7 @@ import {
 	MutableRefObject,
 	ReactNode,
 	useCallback,
+	useRef,
 	useState,
 } from 'react'
 import { db, StarRole, StarRoleGroup } from '../db'
@@ -40,6 +41,7 @@ export default function StarRoleModal({
 	toolbarSlot?: ReactNode
 } & ComponentProps<typeof IonPage>) {
 	const starRoleGroups = useLiveQuery(() => db.starRoleGroups.toArray())
+	const descriptionRef = useRef<HTMLIonTextareaElement | null>(null)
 	const [starRoleTitleInput, setStarRoleTitleInput] = useState<string>(
 		starRole?.title || '',
 	) // TODO: Figure out why this becomes necessary due to other states resetting the title input value when its uncontrolled.
@@ -55,6 +57,19 @@ export default function StarRoleModal({
 	} | null>()
 	const [iconQuery, setIconQuery] = useState<string>('')
 
+	const [previousStarRole, setPreviousStarRole] = useState(starRole)
+
+	if (previousStarRole !== starRole) {
+		setPreviousStarRole(starRole)
+		if (starRole) {
+			setStarRoleTitleInput(starRole.title || '')
+			setStarRoleGroupId(starRole.starRoleGroupId ?? null)
+			setDescriptionInput(starRole.description || '')
+			setIconInput(null)
+			setIconQuery('')
+		}
+	}
+
 	const initialIcon = starRole?.icon
 		? { name: starRole.icon.name, value: getIonIcon(starRole?.icon.name) }
 		: null
@@ -65,9 +80,13 @@ export default function StarRoleModal({
 		if (!starRoleTitle || !icon) {
 			throw new TypeError('Star role title and icon are required')
 		}
+		const resolvedDescription =
+			typeof descriptionRef.current?.value === 'string'
+				? descriptionRef.current.value
+				: descriptionInput
 		dismiss(
 			{
-				description: descriptionInput || undefined,
+				description: resolvedDescription || undefined,
 				icon: {
 					type: 'ionicon',
 					name: icon.name,
@@ -136,8 +155,9 @@ export default function StarRoleModal({
 					onIonInput={event => {
 						setDescriptionInput(event.detail.value || '')
 					}}
+					ref={descriptionRef}
 					rows={3}
-					value={descriptionInput || starRole?.description}
+					value={descriptionInput}
 				/>
 				<IonInput
 					debounce={200}

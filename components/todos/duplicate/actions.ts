@@ -12,10 +12,13 @@ export async function mergeDuplicateTodos(
 
 	await db.transaction(
 		'rw',
-		db.todos,
-		db.wayfinderOrder,
-		db.asteroidFieldOrder,
-		db.visits,
+		[
+			db.todos,
+			db.wayfinderOrder,
+			db.todayOrder,
+			db.asteroidFieldOrder,
+			db.visits,
+		],
 		async () => {
 			const canonicalTodo = await db.todos.get(canonicalTodoIdentifier)
 			if (!canonicalTodo) {
@@ -62,6 +65,7 @@ export async function mergeDuplicateTodos(
 				await Promise.all([
 					db.todos.delete(duplicateIdentifier),
 					db.wayfinderOrder.delete(duplicateIdentifier),
+					db.todayOrder.delete(duplicateIdentifier),
 					db.asteroidFieldOrder.delete(duplicateIdentifier),
 				])
 			}
@@ -79,15 +83,19 @@ export async function deleteDuplicateTodo(
 ): Promise<void> {
 	await db.transaction(
 		'rw',
-		db.visits,
-		db.asteroidFieldOrder,
-		db.wayfinderOrder,
-		db.todos,
+		[
+			db.visits,
+			db.asteroidFieldOrder,
+			db.wayfinderOrder,
+			db.todayOrder,
+			db.todos,
+		],
 		async () => {
 			await Promise.all([
 				db.todos.delete(todoIdentifier),
 				db.asteroidFieldOrder.delete(todoIdentifier),
 				db.wayfinderOrder.delete(todoIdentifier),
+				db.todayOrder.delete(todoIdentifier),
 				db.visits.where('todoId').equals(todoIdentifier).delete(),
 			])
 		},

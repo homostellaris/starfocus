@@ -21,7 +21,7 @@ export function useCreateStarRoleModal(): [
 		titleInput,
 	})
 	const createStarRole = useCallback(async (properties: StarRole) => {
-		db.starRoles.add(properties)
+		await db.starRoles.add(properties)
 	}, [])
 
 	return [
@@ -30,13 +30,13 @@ export function useCreateStarRoleModal(): [
 				onDidPresent: _event => {
 					titleInput.current?.setFocus()
 				},
-				onWillDismiss: event => {
+				onWillDismiss: async event => {
 					if (event.detail.role === 'confirm') {
 						const starRole = event.detail.data
-						createStarRole(starRole)
+						await createStarRole(starRole)
 						posthog.capture('star_role_created', {
 							has_icon: !!starRole.icon,
-							has_group: !!starRole.group,
+							has_group: !!starRole.starRoleGroupId,
 						})
 					}
 					onWillDismiss?.(event)

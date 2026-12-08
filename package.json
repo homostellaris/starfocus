@@ -27,7 +27,7 @@
 		"integration": "start-server-and-test 'bun run build && bun start' http-get://localhost:${PORT:-6600} 'cypress run --browser chromium'",
 		"test": "bun typecheck && bun lint && bun unit && bun component && bun integration",
 		"build": "bun --bun next build --webpack",
-		"start": "serve -p ${PORT:-6600} out"
+		"start": "serve -l tcp://127.0.0.1:${PORT:-6600} out"
 	},
 	"dependencies": {
 		"@capacitor/android": "^7.4.3",
@@ -75,7 +75,7 @@
 		"@types/react-router": "5.1.20",
 		"@types/react-router-dom": "5.3.3",
 		"autoprefixer": "10.4.18",
-		"cypress": "^15.8.1",
+		"cypress": "^15.21.2",
 		"cypress-real-events": "^1.15.0",
 		"eslint": "9",
 		"eslint-config-next": "^16.1.3",

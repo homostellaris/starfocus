@@ -144,6 +144,7 @@ export const SettingsMenu = () => {
 						}
 
 						await todoRepository.pruneOrphanedWayfinderEntries()
+						await todoRepository.pruneOrphanedTodayEntries()
 					}}
 				>
 					Clean database

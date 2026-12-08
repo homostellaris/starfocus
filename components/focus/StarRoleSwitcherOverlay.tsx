@@ -1,7 +1,7 @@
 'use client'
 
 import { IonIcon } from '@ionic/react'
-import { banSharp, sparklesSharp } from 'ionicons/icons'
+import { banSharp, sparklesSharp, sunnySharp } from 'ionicons/icons'
 import { StarRoleIcon } from '../common/StarRoleIcon'
 import type { StarRoleGroup } from '../db'
 import { type Mode, useMood } from '../mood/MoodContext'
@@ -319,14 +319,31 @@ function RoleEmblemIcon({
 		)
 	}
 
-	const isAllTarget = target.kind === 'all'
+	const viewTargetIconConfig =
+		target.kind === 'today'
+			? {
+					color: moodPalette.allTargetIconColor,
+					icon: sunnySharp,
+					testIdentifier: 'today-icon',
+				}
+			: target.kind === 'all'
+				? {
+						color: moodPalette.allTargetIconColor,
+						icon: sparklesSharp,
+						testIdentifier: 'all-roles-icon',
+					}
+				: {
+						color: undefined,
+						icon: banSharp,
+						testIdentifier: 'no-star-role-icon',
+					}
 
 	return (
 		<IonIcon
 			className={iconClassName}
-			color={isAllTarget ? moodPalette.allTargetIconColor : undefined}
-			data-testid={isAllTarget ? 'all-roles-icon' : 'no-star-role-icon'}
-			icon={isAllTarget ? sparklesSharp : banSharp}
+			color={viewTargetIconConfig.color}
+			data-testid={viewTargetIconConfig.testIdentifier}
+			icon={viewTargetIconConfig.icon}
 		/>
 	)
 }
