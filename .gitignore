@@ -11,9 +11,9 @@
 # testing
 /coverage
 
-# next.js
-/.next/
-/out/
+# build output
+/public/
+/src/docs/registry.generated.ts
 
 # production
 /build

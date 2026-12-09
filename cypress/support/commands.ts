@@ -2,7 +2,7 @@
 /// <reference types="cypress-real-events" />
 
 import '@4tw/cypress-drag-drop'
-import { db, DexieStarfocus } from '../../components/db'
+import { db, DexieStarfocus } from '../../src/components/db'
 
 Cypress.Commands.add(
 	'db',

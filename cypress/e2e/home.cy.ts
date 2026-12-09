@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import { Potodo } from '../../components/db'
+import { Potodo } from '../../src/components/db'
 
 beforeEach(() => {
 	cy.db(db => {

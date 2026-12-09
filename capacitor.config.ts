@@ -15,7 +15,7 @@ const config: CapacitorConfig = {
 			overlaysWebView: false,
 		},
 	},
-	webDir: 'out',
+	webDir: 'public',
 }
 
 export default config

@@ -1,0 +1,306 @@
+@layer theme, base, ionic, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "@ionic/react/css/core.css" layer(ionic);
+@import "@ionic/react/css/normalize.css" layer(ionic);
+@import "@ionic/react/css/typography.css" layer(ionic);
+@import "@ionic/react/css/display.css" layer(ionic);
+@import "@ionic/react/css/flex-utils.css" layer(ionic);
+@import "@ionic/react/css/float-elements.css" layer(ionic);
+@import "@ionic/react/css/padding.css" layer(ionic);
+@import "@ionic/react/css/text-alignment.css" layer(ionic);
+@import "@ionic/react/css/text-transformation.css" layer(ionic);
+@import "@ionic/react/css/palettes/dark.always.css" layer(ionic);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Tailwind v4's default preflight applies `* { margin: 0; padding: 0 }`, which overrides Ionic's Shadow DOM `:host` margins and paddings. */
+@layer base {
+	*,
+	::after,
+	::before {
+		box-sizing: border-box;
+		border: 0 solid;
+	}
+
+	html,
+	body {
+		margin: 0;
+		padding: 0;
+	}
+
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6,
+	p,
+	blockquote,
+	dl,
+	dd,
+	figure,
+	pre,
+	hr {
+		margin: 0;
+	}
+
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		font-size: inherit;
+		font-weight: inherit;
+	}
+
+	ol,
+	ul,
+	menu {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	img,
+	svg,
+	video,
+	canvas {
+		display: block;
+		max-width: 100%;
+	}
+
+	a {
+		color: inherit;
+		text-decoration: inherit;
+	}
+
+	button,
+	input,
+	select,
+	textarea {
+		font: inherit;
+		color: inherit;
+	}
+}
+
+@font-face {
+	font-family: "Funnel Display";
+	src: url("../static/FunnelDisplay-VariableFont_wght.ttf") format("truetype");
+	font-display: swap;
+}
+
+@theme {
+	--font-sans: "Funnel Display", ui-sans-serif, system-ui, sans-serif;
+	--font-mono: "Jura", ui-monospace, monospace;
+	--font-display: "Honk", system-ui, sans-serif;
+	--font-display--font-variation-settings: "MORF" 15, "SHLN" 50;
+
+	--breakpoint-sm: 576px;
+	--breakpoint-md: 768px;
+	--breakpoint-lg: 992px;
+	--breakpoint-xl: 1200px;
+	--breakpoint-2xl: 1536px;
+}
+
+@utility bg-planets {
+	background-image: url('/planets.jpg');
+}
+
+@utility bg-supernova {
+	background-image: url('/supernova - radial.png');
+}
+
+@utility cursor-crosshair {
+	cursor: url('/crosshair.png'), pointer;
+}
+
+@font-palette-values --redshift {
+	font-family: Honk;
+	override-colors:
+		2 #60a5fa,
+		3 #a78bfa,
+		4 #e879f9,
+		5 #fb7185,
+		6 #f43f5e,
+		7 #881337;
+}
+
+@font-palette-values --blue {
+	font-family: Honk;
+	override-colors:
+		2 #dbeafe,
+		4 #bfdbfe,
+		3 #93c5fd,
+		5 #60a5fa,
+		6 #3b82f6,
+		7 #2563eb;
+}
+
+@font-palette-values --purple {
+	font-family: Honk;
+	override-colors:
+		2 #ede9fe,
+		4 #ddd6fe,
+		3 #c4b5fd,
+		5 #a78bfa,
+		6 #8b5cf6,
+		7 #7c3aed;
+}
+
+@font-palette-values --red {
+	font-family: Honk;
+	override-colors:
+		2 #ffe4e6,
+		4 #fecdd3,
+		3 #fda4af,
+		5 #fb7185,
+		6 #f43f5e,
+		7 #e11d48;
+}
+
+:root {
+	--font-funnel-display: "Funnel Display", ui-sans-serif, system-ui, sans-serif;
+	--font-jura: "Jura", ui-monospace, monospace;
+	--font-honk: "Honk", system-ui, sans-serif;
+	--font-kode: "Kode Mono", ui-monospace, monospace;
+	--safe-area-top: env(safe-area-inset-top);
+	--safe-area-bottom: env(safe-area-inset-bottom, 0);
+	--safe-area-left: env(safe-area-inset-left, 0);
+	--safe-area-right: env(safe-area-inset-right, 0);
+}
+
+* {
+	box-sizing: border-box;
+	scroll-behavior: smooth;
+}
+
+ion-content.touch-pan-y::part(scroll) {
+	touch-action: pan-y pinch-zoom;
+}
+
+body::-webkit-scrollbar {
+	display: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+	display: none;
+}
+
+.no-scrollbar {
+	-ms-overflow-style: none;
+	scrollbar-width: none;
+}
+
+.supernova {
+	background-image: url('/supernova - horizontal.png');
+	background-repeat: no-repeat;
+	background-position: center;
+	background-clip: text;
+	-webkit-text-fill-color: transparent;
+	background-size: cover;
+}
+
+.expanded {
+	opacity: 0;
+	transform: scale(2);
+}
+
+.dim {
+	background: radial-gradient(
+		circle farthest-corner,
+		rgba(0, 0, 0, 1),
+		rgba(0, 0, 0, 0)
+	);
+}
+
+.glass {
+	--tw-bg-opacity: 1;
+	background-color: rgb(6 34 77 / var(--tw-bg-opacity));
+	--tw-bg-opacity: 0.6;
+	--tw-backdrop-blur: blur(8px);
+	backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness)
+		var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale)
+		var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert)
+		var(--tw-backdrop-opacity) var(--tw-backdrop-saturate)
+		var(--tw-backdrop-sepia);
+}
+
+.parallax-container {
+	overflow: scroll;
+	overflow-x: clip;
+	perspective: 1px;
+}
+
+.plane-0 {
+	transform-origin: center;
+	transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1)
+		translateZ(-2px);
+}
+
+.plane-0-regular-scroll {
+	transform-origin: center;
+	transform: translateZ(-2px);
+}
+
+.adjust-for-scrollbar {
+	margin-right: calc(100% - 100vw);
+	padding-right: calc(100vw - 100% + 5vw);
+	padding-left: 5vw;
+}
+
+.plane-negative-1 {
+	transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1)
+		translateZ(-10px) scale(9);
+}
+
+#calls-to-action {
+	backface-visibility: hidden;
+	-webkit-backface-visibility: hidden;
+}
+
+ion-button svg[slot="icon-only"] {
+	font-size: clamp(15.104px, 1.6em, 43.008px);
+	width: 1em;
+	height: 1em;
+	box-sizing: content-box;
+}
+
+@keyframes curious-question {
+	0%, 100% {
+		transform: translateY(0px) rotate(0deg) scale(1.24);
+	}
+	16% {
+		transform: translateY(-6px) rotate(-13deg) scale(1.36);
+	}
+	32% {
+		transform: translateY(0px) rotate(0deg) scale(1.26);
+	}
+	48% {
+		transform: translateY(-6px) rotate(13deg) scale(1.36);
+	}
+	64% {
+		transform: translateY(0px) rotate(0deg) scale(1.26);
+	}
+	78% {
+		transform: translateY(-3px) rotate(-5deg) scale(1.3);
+	}
+	88% {
+		transform: translateY(0px) rotate(0deg) scale(1.24);
+	}
+}
+
+.animate-curious-beacon .curious-question-mark,
+.animate-curious-question {
+	animation: curious-question 2.4s ease-in-out infinite;
+	transform-origin: 256px 256px;
+	will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.animate-curious-beacon .curious-question-mark,
+	.animate-curious-question {
+		animation: none;
+		transform: scale(1.18);
+	}
+}
