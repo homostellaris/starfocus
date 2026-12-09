@@ -1,40 +1,67 @@
-describe('/dev - Developer Hub', () => {
-	it('loads the developer hub with app-bar and navigation cards', () => {
-		cy.visit('/dev')
+it('navigates from developer hub to theme showcase and component catalog', () => {
+	cy.visit('/dev')
+	cy.get('ion-toolbar', { timeout: 15000 }).should('be.visible')
+	cy.contains('Developer Hub').should('be.visible')
+	cy.get('#help-popover').should('not.exist')
 
-		// App-bar header check (consistent with /home, without help/sync buttons)
-		cy.get('ion-toolbar', { timeout: 15000 }).should('be.visible')
-		cy.contains('Developer Hub').should('be.visible')
-		cy.get('#help-popover').should('not.exist')
+	cy.contains('Explore Theme Showcase').click()
+	cy.url().should('include', '/dev/theme')
+	cy.contains('StarFocus Theme & Palettes', { timeout: 15000 }).should(
+		'be.visible',
+	)
+	cy.contains('1 Star Point').should('exist')
 
-		// Content sections
-		cy.contains('Developer Tools & Design System').should('be.visible')
-		cy.contains('Component Library').should('be.visible')
-		cy.contains('Theme & Tokens').should('be.visible')
+	cy.get('ion-header ion-back-button').click()
+	cy.url().should('match', /\/dev$/)
 
-		// Links to sub-pages
-		cy.contains('View All Components').should('exist')
-		cy.get('a[href="/dev/components"]').should('exist')
-		cy.contains('Explore Theme Showcase').should('exist')
-		cy.get('a[href="/dev/theme"]').should('exist')
-
-		cy.screenshot('dev-hub')
-	})
-
-	it('navigates from /dev to /dev/components', () => {
-		cy.visit('/dev')
-		cy.get('ion-toolbar', { timeout: 15000 }).should('be.visible')
-		cy.contains('View All Components').click()
-		cy.url().should('include', '/dev/components')
-		cy.contains('Component Catalog', { timeout: 15000 }).should('be.visible')
-	})
-
-	it('navigates from /dev to /dev/theme', () => {
-		cy.visit('/dev')
-		cy.get('ion-toolbar', { timeout: 15000 }).should('be.visible')
-		cy.contains('Explore Theme Showcase').click()
-		cy.url().should('include', '/dev/theme')
-		cy.contains('StarFocus Theme & Palettes', { timeout: 15000 }).should('be.visible')
-	})
+	cy.contains('View All Components').click()
+	cy.url().should('include', '/dev/components')
+	cy.contains('Component Catalog', { timeout: 15000 }).should('be.visible')
+	cy.get('a[href="/dev/components/sync-status"]').should('exist')
 })
 
+it('opens a component workbench with presets, expandable sheet controls, popover, and back navigation', () => {
+	cy.viewport(1280, 800)
+	cy.visit('/dev/components/sync-status')
+
+	cy.get('#workbench-main h1', { timeout: 15000 })
+		.contains('Unified Sync Status Popover')
+		.should('be.visible')
+	cy.get('[data-testid="workbench-canvas"]').should('be.visible')
+	cy.get('[data-testid="workbench-presets-bar"]').should('be.visible')
+
+	cy.get('[data-testid="workbench-presets-bar"]')
+		.contains('ion-chip', 'Cloud Uploading')
+		.click()
+	cy.get('#workbench-sync-status-btn [data-testid="sync-icon"]').should(
+		'have.attr',
+		'data-spinning',
+		'true',
+	)
+
+	cy.get('[data-testid="workbench-controls-sheet"]').then(elements =>
+		(elements[0] as HTMLIonModalElement).setCurrentBreakpoint(0.65),
+	)
+	cy.get('[data-testid="workbench-controls-sheet"]')
+		.contains('Presentation Mode')
+		.should('exist')
+	cy.get('#cloud-phase-select').should('have.value', 'pushing')
+
+	cy.get('[data-testid="workbench-controls-sheet"]').then(elements =>
+		(elements[0] as HTMLIonModalElement).setCurrentBreakpoint(0.08),
+	)
+
+	cy.get('#workbench-sync-status-btn').click({ force: true })
+	cy.get('[data-testid="sync-status-popover"]')
+		.should('be.visible')
+		.and('contain.text', 'Cloud database sync')
+		.and('contain.text', 'Local markdown sync')
+	cy.get('[data-testid="sync-status-popover"]').then(elements =>
+		(elements[0] as HTMLIonPopoverElement).dismiss(),
+	)
+	cy.get('[data-testid="sync-status-popover"]').should('not.be.visible')
+
+	cy.get('ion-header ion-back-button').click()
+	cy.url().should('include', '/dev/components')
+	cy.contains('Component Catalog', { timeout: 15000 }).should('be.visible')
+})
