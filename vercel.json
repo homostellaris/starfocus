@@ -3,6 +3,7 @@
 	"bunVersion": "1.x",
 	"framework": null,
 	"buildCommand": "bun run build",
+	"outputDirectory": "public",
 	"rewrites": [
 		{
 			"source": "/((?!api/).*)",
