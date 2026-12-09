@@ -211,6 +211,79 @@ describe('wayfinder', () => {
 			expect(orderByTodoId.get(idC!)).to.eq('z')
 		})
 	})
+
+	it('logs a check-in visit via completion popover and moves a database todo to wayfinder', () => {
+		cy.db(async db => {
+			const todoId = (await db.todos.add({
+				title: 'Fuel starship',
+				starPoints: 3,
+			})) as string
+			await db.wayfinderOrder.add({ todoId, order: 'a0' })
+			await db.todayOrder.add({
+				todoId,
+				pickedDate: dayjs().format('YYYY-MM-DD'),
+				todayOrder: 'a0',
+			})
+			await db.todos.add({ title: 'Backlog task' })
+		})
+
+		cy.contains('#wayfinder [data-class="todo"]', 'Fuel starship')
+			.find('ion-checkbox')
+			.click()
+		cy.contains('ion-popover', 'Check-in')
+			.should('be.visible')
+			.contains('Check-in')
+			.click()
+		cy.contains('ion-popover', 'Check-in').should('not.exist')
+
+		cy.db(async db => {
+			const visits = await db.visits.toArray()
+			expect(visits).to.have.length(1)
+		})
+
+		focusAllView()
+		cy.contains('#database [data-class="todo"]', 'Backlog task').click()
+		cy.get('#todo-action-sheet')
+			.should('be.visible')
+			.contains('Move to wayfinder')
+			.click()
+		cy.get('#todo-action-sheet').should('not.exist')
+		cy.contains('#wayfinder [data-class="todo"]', 'Backlog task').should(
+			'be.visible',
+		)
+	})
+
+	it('deletes a todo via action sheet and cleans up orders and visits', () => {
+		cy.db(async db => {
+			const todoId = (await db.todos.add({
+				title: 'Obsolete task',
+				starPoints: 1,
+			})) as string
+			await db.wayfinderOrder.add({ todoId, order: 'a0' })
+			await db.todayOrder.add({
+				todoId,
+				pickedDate: dayjs().format('YYYY-MM-DD'),
+				todayOrder: 'a0',
+			})
+			await db.visits.add({ todoId, date: new Date() })
+		})
+
+		cy.contains('#wayfinder [data-class="todo"]', 'Obsolete task')
+			.should('be.visible')
+			.click()
+		cy.get('#todo-action-sheet').should('be.visible').contains('Delete').click()
+		cy.get('#todo-action-sheet').should('not.exist')
+		cy.contains('#wayfinder [data-class="todo"]', 'Obsolete task').should(
+			'not.exist',
+		)
+
+		cy.db(async db => {
+			expect(await db.todos.toArray()).to.have.length(0)
+			expect(await db.wayfinderOrder.toArray()).to.have.length(0)
+			expect(await db.todayOrder.toArray()).to.have.length(0)
+			expect(await db.visits.toArray()).to.have.length(0)
+		})
+	})
 })
 
 describe('snooze', () => {

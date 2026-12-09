@@ -1,3 +1,5 @@
+export {}
+
 function resetDatabase() {
 	cy.db(db => {
 		db.close()
@@ -83,5 +85,54 @@ it('persists description when creating a star role', () => {
 		expect(developer?.description).to.equal(
 			'Software development and code review tasks',
 		)
+	})
+})
+
+it('edits and deletes a star role while clearing its reference from todos', () => {
+	cy.db(async db => {
+		const roleId = (await db.starRoles.add({
+			title: 'Pilot',
+			icon: { type: 'ionicon', name: 'rocketSharp' },
+		})) as string
+		await db.starRolesOrder.add({ starRoleId: roleId, order: 0 })
+		await db.todos.add({ title: 'Check thrusters', starRole: roleId })
+	})
+
+	cy.visit('/constellation')
+	cy.contains('ion-item ion-label', 'Pilot').should('be.visible').click()
+	cy.get('ion-action-sheet').should('be.visible').contains('Edit').click()
+
+	cy.get('ion-input[label="Title"]')
+		.find('input')
+		.should('be.visible')
+		.clear()
+		.type('Commander')
+	cy.contains('ion-button', 'Confirm').click()
+	cy.contains('ion-item ion-label', 'Commander').should('be.visible')
+
+	cy.contains('ion-item ion-label', 'Commander').click()
+	cy.get('ion-action-sheet').should('be.visible').contains('Delete').click()
+	cy.contains('ion-item ion-label', 'Commander').should('not.exist')
+
+	cy.db(async db => {
+		const todos = await db.todos.toArray()
+		expect(todos[0]?.starRole).to.equal(undefined)
+	})
+})
+
+it('creates a star role group via the FAB modal', () => {
+	cy.visit('/constellation')
+	cy.get('ion-fab>ion-fab-button').filter(':visible').click()
+	cy.get('#create-star-role-group ion-icon').click({ force: true })
+
+	cy.get('ion-input[label="Title"]')
+		.find('input')
+		.should('be.visible')
+		.type('Mission')
+	cy.contains('ion-button', 'Confirm').click()
+
+	cy.db(async db => {
+		const groups = await db.starRoleGroups.toArray()
+		expect(groups.map(group => group.title)).to.include('Mission')
 	})
 })
