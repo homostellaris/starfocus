@@ -1,3 +1,4 @@
+import './configure-test-env'
 import './commands'
 import 'cypress-real-events'
 

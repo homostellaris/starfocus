@@ -1,22 +1,7 @@
 import dayjs from 'dayjs'
 
 beforeEach(() => {
-	cy.db(database => {
-		database.close()
-		return Promise.resolve()
-	})
-	cy.window().then(windowReference => {
-		if (windowReference.db) windowReference.db.close()
-		return new Cypress.Promise(resolve => {
-			const request = windowReference.indexedDB.deleteDatabase(
-				'starfocus-z0vnq74nz',
-			)
-			request.onsuccess = () => resolve(null)
-			request.onerror = () => resolve(null)
-			request.onblocked = () => resolve(null)
-		})
-	})
-	cy.db(database => database.open())
+	cy.resetDatabase()
 	cy.visit('/home')
 	cy.get('ion-fab>ion-fab-button', { timeout: 10000 }).should('be.visible')
 	seedThreeStarRolesAndTodos()

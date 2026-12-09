@@ -1,24 +1,7 @@
 export {}
 
-function resetDatabase() {
-	cy.db(db => {
-		db.close()
-		return Promise.resolve()
-	})
-	cy.window().then(win => {
-		if (win.db) win.db.close()
-		return new Cypress.Promise(resolve => {
-			const request = win.indexedDB.deleteDatabase('starfocus-z0vnq74nz')
-			request.onsuccess = () => resolve(null)
-			request.onerror = () => resolve(null)
-			request.onblocked = () => resolve(null)
-		})
-	})
-	cy.db(db => db.open())
-}
-
 beforeEach(() => {
-	resetDatabase()
+	cy.resetDatabase()
 })
 
 it('navigates to constellation page via edit roles button', () => {

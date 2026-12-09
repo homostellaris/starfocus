@@ -1,26 +1,7 @@
 export {}
 
-function resetDatabase() {
-	cy.db(database => {
-		database.close()
-		return Promise.resolve()
-	})
-	cy.window().then(windowReference => {
-		if (windowReference.db) windowReference.db.close()
-		return new Cypress.Promise(resolve => {
-			const request = windowReference.indexedDB.deleteDatabase(
-				'starfocus-z0vnq74nz',
-			)
-			request.onsuccess = () => resolve(null)
-			request.onerror = () => resolve(null)
-			request.onblocked = () => resolve(null)
-		})
-	})
-	cy.db(database => database.open())
-}
-
 beforeEach(() => {
-	resetDatabase()
+	cy.resetDatabase()
 })
 
 it('shows Orbit Clear when there are no duplicate tasks', () => {

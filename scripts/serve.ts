@@ -2,6 +2,7 @@ import { stat } from 'node:fs/promises'
 import path from 'node:path'
 
 const port = Number(process.env.PORT || 6600)
+const hostname = process.env.HOSTNAME || '127.0.0.1'
 const publicDirectory = path.resolve(import.meta.dir, '../public')
 const fallbackHtml = path.join(publicDirectory, 'app.html')
 
@@ -34,7 +35,7 @@ async function resolveStaticFile(pathname: string): Promise<string | null> {
 }
 
 const server = Bun.serve({
-	hostname: '0.0.0.0',
+	hostname,
 	port,
 	async fetch(request) {
 		const url = new URL(request.url)

@@ -23,9 +23,9 @@
 		"lint": "oxlint",
 		"format": "bun fmt src/ api/ scripts/",
 		"unit": "bun test",
-		"integration": "start-server-and-test 'bun run build && bun start' http-get://localhost:${PORT:-6600} 'cypress run --browser chromium'",
+		"integration": "PORT=${PORT:-6600} PUBLIC_DATABASE_URL=https://test.example start-server-and-test 'bun run build && bun start' http-get://localhost:${PORT:-6600} 'cypress run --browser chromium'",
 		"test": "bun typecheck && bun lint && bun unit && bun integration",
-		"build": "bun run scripts/build.ts",
+		"build": "NODE_ENV=${NODE_ENV:-production} bun run scripts/build.ts",
 		"start": "bun run scripts/serve.ts"
 	},
 	"dependencies": {

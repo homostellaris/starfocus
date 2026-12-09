@@ -2,20 +2,7 @@ import dayjs from 'dayjs'
 import { Potodo } from '../../src/components/db'
 
 beforeEach(() => {
-	cy.db(db => {
-		db.close()
-		return Promise.resolve()
-	})
-	cy.window().then(win => {
-		if (win.db) win.db.close()
-		return new Cypress.Promise(resolve => {
-			const request = win.indexedDB.deleteDatabase('starfocus-z0vnq74nz')
-			request.onsuccess = () => resolve(null)
-			request.onerror = () => resolve(null)
-			request.onblocked = () => resolve(null)
-		})
-	})
-	cy.db(db => db.open())
+	cy.resetDatabase()
 	cy.visit('/home', {
 		onBeforeLoad(win) {
 			win.localStorage.setItem('help-enabled', 'true')
@@ -484,7 +471,8 @@ describe('mobile visual gutter layout', () => {
 			})) as string
 
 			const wayfinderId = (await db.todos.add({
-				title: 'ContractSendingAutomationWithVeryLongUnbrokenSegmentAndPulseGraph',
+				title:
+					'ContractSendingAutomationWithVeryLongUnbrokenSegmentAndPulseGraph',
 				starPoints: 5,
 				starRole: roleId,
 			})) as string
@@ -575,7 +563,10 @@ describe('starship trajectory layout', () => {
 					listColumnBoundingRect.height,
 				)
 
-				expect(journeyColumnBoundingRect.height).to.be.closeTo(expectedHeight, 4)
+				expect(journeyColumnBoundingRect.height).to.be.closeTo(
+					expectedHeight,
+					4,
+				)
 				expect(journeyWrapperBoundingRect.height).to.be.closeTo(
 					journeyColumnBoundingRect.height,
 					2,
@@ -705,10 +696,9 @@ describe('starship trajectory layout', () => {
 			)
 			scrollElement.style.scrollBehavior = 'auto'
 			await contentElement.scrollToBottom(0)
-			expect(scrollElement.scrollTop + scrollElement.clientHeight).to.be.closeTo(
-				scrollElement.scrollHeight,
-				2,
-			)
+			expect(
+				scrollElement.scrollTop + scrollElement.clientHeight,
+			).to.be.closeTo(scrollElement.scrollHeight, 2)
 		})
 
 		assertTrajectorySpansContentHeight()

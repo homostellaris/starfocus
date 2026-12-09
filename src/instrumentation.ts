@@ -1,5 +1,6 @@
 import posthog from 'posthog-js'
 import identifyOnLoad from './identify'
+import { readEnvironment } from './readEnvironment'
 
 export const POSTHOG_CONSENT_KEY = 'starfocus_posthog_consent'
 
@@ -7,10 +8,7 @@ const hasConsent =
 	typeof window !== 'undefined' &&
 	localStorage.getItem(POSTHOG_CONSENT_KEY) === 'granted'
 
-const posthogKey =
-	typeof process !== 'undefined'
-		? process.env.NEXT_PUBLIC_POSTHOG_KEY
-		: undefined
+const posthogKey = readEnvironment(() => process.env.PUBLIC_POSTHOG_KEY)
 if (posthogKey) {
 	posthog.init(posthogKey, {
 		capture_exceptions: true,
@@ -18,13 +16,9 @@ if (posthogKey) {
 			web_vitals: false, // Doesn't work with cookieless mode
 		},
 		cookieless_mode: hasConsent ? 'on_reject' : 'always',
-		api_host:
-			typeof process !== 'undefined'
-				? process.env.NEXT_PUBLIC_POSTHOG_HOST
-				: undefined,
+		api_host: readEnvironment(() => process.env.PUBLIC_POSTHOG_HOST),
 		defaults: '2025-11-30',
-		debug:
-			typeof process !== 'undefined' && process.env.NODE_ENV === 'development',
+		debug: readEnvironment(() => process.env.NODE_ENV === 'development'),
 		enable_recording_console_log: false,
 	})
 

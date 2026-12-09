@@ -46,7 +46,6 @@ import { useEffect, useRef, useState } from 'react'
  *     * ui.onCancel = callback to call if user clicks cancel button.
  */
 export function LoginModal({ ui }: { ui?: DXCUserInteraction }) {
-	const [params, setParams] = useState<{ [param: string]: string }>({})
 	const textInput = useRef<HTMLIonInputElement>(null)
 	const otpInput = useRef<HTMLIonInputOtpElement>(null)
 
@@ -76,133 +75,160 @@ export function LoginModal({ ui }: { ui?: DXCUserInteraction }) {
 					<IonTitle>Sync</IonTitle>
 				</IonToolbar>
 			</IonHeader>
-			{ui ? (
-				<>
-					<IonContent className="space-y-4 ion-padding">
-						{/* <IonLabel>{ui.title}</IonLabel> */}
-						{ui.alerts?.map((alert, i) => (
-							<p
-								key={i}
-								className={`dxcdlg-alert-${alert.type}`}
-							>
-								{resolveText(alert)}
-							</p>
-						))}
-						{(Object.entries(ui.fields) as [string, DXCInputField][]).map(
-							([fieldName, { type, placeholder }], idx) =>
-								type === 'otp' ? (
-									<IonInputOtp
-										autoFocus
-										key={idx}
-										length={8}
-										onIonChange={event => {
-											const value = event.target.value
-											const updatedParams = {
-												...params,
-												[fieldName]: value as string,
-											}
-											setParams(updatedParams)
-										}}
-										ref={otpInput}
-										type="text"
-									></IonInputOtp>
-								) : (
-									<div
-										className="space-y-4"
-										key={idx}
-									>
-										<IonInput
-											autoFocus
-											fill="outline"
-											label={type === 'email' ? 'Email' : 'Unknown'}
-											labelPlacement="floating"
-											placeholder={placeholder}
-											type={type}
-											onIonChange={event => {
-												const value = event.target.value
-												const updatedParams = {
-													...params,
-													[fieldName]: value as string,
-												}
-												setParams(updatedParams)
-											}}
-											ref={textInput}
-											name={fieldName}
-										/>
-										<ul className="space-y-2 text-gray-700">
-											<li className="flex items-start gap-4">
-												<IonIcon
-													className="shrink-0 pt-[0.2lh] h-5 w-5"
-													icon={cloudOfflineSharp}
-												/>
-												<IonText color="medium">
-													At the moment your data is stored on this device only.
-												</IonText>
-											</li>
-											<li className="flex items-start gap-4">
-												<IonIcon
-													className="shrink-0 pt-[0.2lh] h-5 w-5"
-													color="success"
-													icon={cloudDoneSharp}
-												/>
-												<IonText color="medium">
-													Syncing makes it available on all devices you log in
-													to with your email address.
-												</IonText>
-											</li>
-											<li className="flex items-start gap-4">
-												<IonIcon
-													className="shrink-0 pt-[0.2lh] h-5 w-5"
-													color="warning"
-													icon={alertCircleSharp}
-												/>
-												<IonText color="medium">
-													After syncing, the current data becomes associated
-													with your email address. Unsyncing will clear all data
-													on this device until you log in again.
-												</IonText>
-											</li>
-											<li className="flex items-start gap-4">
-												<IonIcon
-													className="shrink-0 pt-[0.2lh] h-5 w-5"
-													icon={analyticsSharp}
-												/>
-												<IonText color="medium">
-													By syncing you accept analytics cookies that help us
-													improve Starfocus.
-												</IonText>
-											</li>
-										</ul>
-									</div>
-								),
-						)}
-					</IonContent>
-					<IonFooter>
-						<IonToolbar>
-							<IonButtons slot="secondary">
-								<IonButton
-									role="cancel"
-									onClick={ui.onCancel}
-								>
-									{ui.cancelLabel}
-								</IonButton>
-							</IonButtons>
-							<IonButtons slot="primary">
-								<IonButton
-									onClick={() => {
-										ui.onSubmit(params)
-									}}
-									strong={true}
-								>
-									{ui.submitLabel}
-								</IonButton>
-							</IonButtons>
-						</IonToolbar>
-					</IonFooter>
-				</>
-			) : (
-				<p>Something went wrong</p>
+			{ui && (
+				<LoginDialogBody
+					key={`${ui.type}:${ui.title}`}
+					ui={ui}
+					textInput={textInput}
+					otpInput={otpInput}
+				/>
 			)}
 		</IonModal>
+	)
+}
+
+function readIonFieldValue(event: {
+	detail?: { value?: string | number | null }
+	target: EventTarget | null
+}): string {
+	const target = event.target as { value?: string | number | null } | null
+	return String(event.detail?.value ?? target?.value ?? '')
+}
+
+export function LoginDialogBody({
+	ui,
+	textInput,
+	otpInput,
+}: {
+	ui: DXCUserInteraction
+	textInput?: React.RefObject<HTMLIonInputElement | null>
+	otpInput?: React.RefObject<HTMLIonInputOtpElement | null>
+}) {
+	const [params, setParams] = useState<{ [param: string]: string }>({})
+
+	function updateFieldParam(
+		fieldName: string,
+		event: Parameters<typeof readIonFieldValue>[0],
+	) {
+		const value = readIonFieldValue(event)
+		setParams(previousParams => ({
+			...previousParams,
+			[fieldName]: value,
+		}))
+	}
+
+	return (
+		<>
+			<IonContent className="space-y-4 ion-padding">
+				{ui.alerts?.map((alert, index) => (
+					<p
+						key={index}
+						className={`dxcdlg-alert-${alert.type}`}
+					>
+						{resolveText(alert)}
+					</p>
+				))}
+				{(Object.entries(ui.fields) as [string, DXCInputField][]).map(
+					([fieldName, { type, placeholder }], index) =>
+						type === 'otp' ? (
+							<IonInputOtp
+								autoFocus
+								key={index}
+								length={8}
+								onIonInput={event => updateFieldParam(fieldName, event)}
+								onIonChange={event => updateFieldParam(fieldName, event)}
+								ref={otpInput}
+								type="text"
+							></IonInputOtp>
+						) : (
+							<div
+								className="space-y-4"
+								key={index}
+							>
+								<IonInput
+									autoFocus
+									fill="outline"
+									label={type === 'email' ? 'Email' : 'Unknown'}
+									labelPlacement="floating"
+									placeholder={placeholder}
+									type={type}
+									onIonInput={event => updateFieldParam(fieldName, event)}
+									onIonChange={event => updateFieldParam(fieldName, event)}
+									ref={textInput}
+									name={fieldName}
+								/>
+								<ul className="space-y-2 text-gray-700">
+									<li className="flex items-start gap-4">
+										<IonIcon
+											className="shrink-0 pt-[0.2lh] h-5 w-5"
+											icon={cloudOfflineSharp}
+										/>
+										<IonText color="medium">
+											At the moment your data is stored on this device only.
+										</IonText>
+									</li>
+									<li className="flex items-start gap-4">
+										<IonIcon
+											className="shrink-0 pt-[0.2lh] h-5 w-5"
+											color="success"
+											icon={cloudDoneSharp}
+										/>
+										<IonText color="medium">
+											Syncing makes it available on all devices you log in to
+											with your email address.
+										</IonText>
+									</li>
+									<li className="flex items-start gap-4">
+										<IonIcon
+											className="shrink-0 pt-[0.2lh] h-5 w-5"
+											color="warning"
+											icon={alertCircleSharp}
+										/>
+										<IonText color="medium">
+											After syncing, the current data becomes associated with
+											your email address. Unsyncing will clear all data on this
+											device until you log in again.
+										</IonText>
+									</li>
+									<li className="flex items-start gap-4">
+										<IonIcon
+											className="shrink-0 pt-[0.2lh] h-5 w-5"
+											icon={analyticsSharp}
+										/>
+										<IonText color="medium">
+											By syncing you accept analytics cookies that help us
+											improve Starfocus.
+										</IonText>
+									</li>
+								</ul>
+							</div>
+						),
+				)}
+			</IonContent>
+			<IonFooter>
+				<IonToolbar>
+					{ui.cancelLabel && (
+						<IonButtons slot="secondary">
+							<IonButton
+								role="cancel"
+								onClick={ui.onCancel}
+							>
+								{ui.cancelLabel}
+							</IonButton>
+						</IonButtons>
+					)}
+					<IonButtons slot="primary">
+						<IonButton
+							onClick={() => {
+								ui.onSubmit(params)
+							}}
+							strong={true}
+						>
+							{ui.submitLabel}
+						</IonButton>
+					</IonButtons>
+				</IonToolbar>
+			</IonFooter>
+		</>
 	)
 }

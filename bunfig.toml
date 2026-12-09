@@ -1,6 +1,6 @@
 [serve.static]
 plugins = ["bun-plugin-tailwind", "./scripts/mdx-plugin.ts", "./scripts/static-external-plugin.ts"]
-env = "NEXT_PUBLIC_*"
+env = "PUBLIC_*"
 
 [test]
 preload = ["./scripts/test-setup.ts"]

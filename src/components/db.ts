@@ -1,6 +1,8 @@
 import Dexie, { Table } from 'dexie'
 
 import dexieCloud, { DexieCloudTable } from 'dexie-cloud-addon'
+import { assertValidDatabaseUrl } from '../databaseUrl'
+import { readEnvironment } from '../readEnvironment'
 import { TodoRepository } from './todos/repository'
 
 // Plain old todo
@@ -95,6 +97,12 @@ export interface Setting {
 export interface Visit {
 	todoId: string
 	date: Date
+}
+
+export function resolveDatabaseUrl(): string {
+	return assertValidDatabaseUrl(
+		readEnvironment(() => process.env.PUBLIC_DATABASE_URL),
+	)
 }
 
 export class DexieStarfocus extends Dexie {
@@ -211,10 +219,7 @@ export class DexieStarfocus extends Dexie {
 		})
 		this.cloud.configure({
 			customLoginGui: true,
-			databaseUrl:
-				(typeof process !== 'undefined'
-					? process.env.NEXT_PUBLIC_DATABASE_URL
-					: undefined) || 'https://z0vnq74nz.dexie.cloud',
+			databaseUrl: resolveDatabaseUrl(),
 			requireAuth: false,
 		})
 	}
