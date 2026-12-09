@@ -24,13 +24,12 @@
       "@4tw/cypress-drag-drop",
       "bun"
     ],
-    "baseUrl": ".",
     "paths": {
       "@/styles/*": [
-        "src/styles/*"
+        "./src/styles/*"
       ],
       "@/components/*": [
-        "src/components/*"
+        "./src/components/*"
       ]
     }
   },

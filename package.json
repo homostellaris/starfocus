@@ -19,11 +19,11 @@
 		"prepare": "husky",
 		"dev": "bun run scripts/dev.ts",
 		"android:dev": "bun run build && cap sync android && cap run android",
-		"typecheck": "tsc && tsc --project scripts/tsconfig.json",
+		"typecheck": "bun check && bun check -p scripts/tsconfig.json",
 		"lint": "oxlint",
 		"format": "bun fmt src/ api/ scripts/",
 		"unit": "bun test",
-		"integration": "start-server-and-test 'bun run build && bun start' http-get://localhost:${PORT:-6600} 'bun run scripts/run-e2e.ts'",
+		"integration": "start-server-and-test 'bun run build && bun start' http-get://localhost:${PORT:-6600} 'cypress run --browser chromium'",
 		"test": "bun typecheck && bun lint && bun unit && bun integration",
 		"build": "bun run scripts/build.ts",
 		"start": "bun run scripts/serve.ts"
