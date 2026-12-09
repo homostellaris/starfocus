@@ -1,0 +1,16 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["typescript", "react"],
+	"ignorePatterns": [
+		"public/**",
+		"node_modules/**",
+		"android/**",
+		".worktrees/**",
+		"src/docs/registry.generated.ts"
+	],
+	"rules": {
+		"react/react-in-jsx-scope": "off",
+		"typescript/no-explicit-any": "off",
+		"no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }]
+	}
+}
