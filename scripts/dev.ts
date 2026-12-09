@@ -8,7 +8,7 @@ const port = Number(process.env.PORT || 6600)
 const staticAssetsDirectory = path.resolve(import.meta.dir, '../src/static')
 
 const server = Bun.serve({
-	hostname: '0.0.0.0',
+	hostname: process.env.HOSTNAME || '127.0.0.1',
 	port,
 	development: {
 		hmr: true,
