@@ -88,7 +88,12 @@ test('computeExportStatus combines UI status and engine status correctly', () =>
 	expect(computed.isSyncing).toBe(true)
 	expect(computed.directoryName).toBe('Notes')
 	expect(computed.totalFiles).toBe(42)
-	expect(computed.lastSyncResult).toEqual({ created: 2, updated: 1, deleted: 0, failed: 0 })
+	expect(computed.lastSyncResult).toEqual({
+		created: 2,
+		updated: 1,
+		deleted: 0,
+		failed: 0,
+	})
 })
 
 test('computeExportStatus marks isSyncing when full sync is in progress', () => {

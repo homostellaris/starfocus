@@ -28,7 +28,9 @@ function findStarRoleIconElement(
 		return node as React.ReactElement<React.ComponentProps<typeof StarRoleIcon>>
 	}
 
-	const children = React.Children.toArray((node.props as { children?: React.ReactNode }).children)
+	const children = React.Children.toArray(
+		(node.props as { children?: React.ReactNode }).children,
+	)
 	for (const child of children) {
 		const match = findStarRoleIconElement(child)
 		if (match) {

@@ -89,7 +89,11 @@ function computeSortedSlotUpdates<EntryType>(
 	compareEntries: (firstEntry: EntryType, secondEntry: EntryType) => number,
 	readSlotKey: (entry: EntryType) => string,
 	starRoleOrderMap: StarRoleOrderMap,
-	applySlotKey: (entry: EntryType, todoId: string, slotKey: string) => EntryType,
+	applySlotKey: (
+		entry: EntryType,
+		todoId: string,
+		slotKey: string,
+	) => EntryType,
 ): EntryType[] {
 	const orderedPairs = [...visiblePairs].sort((firstPair, secondPair) =>
 		compareEntries(firstPair.entry, secondPair.entry),
@@ -106,7 +110,11 @@ function computeSortedSlotUpdates<EntryType>(
 	)
 
 	return sortedTodos.map((todo, index) =>
-		applySlotKey(entryByTodoId.get(todo.id)!, todo.id, visibleOrderSlots[index]),
+		applySlotKey(
+			entryByTodoId.get(todo.id)!,
+			todo.id,
+			visibleOrderSlots[index],
+		),
 	)
 }
 

@@ -40,7 +40,7 @@ test('buildOrderedStarRoleTargets starts on Today, steps through No star role an
 		{ starRoleId: 'role-partner', order: 2 },
 	])
 
-	expect(targets.map((target) => target.title)).toEqual([
+	expect(targets.map(target => target.title)).toEqual([
 		'Today',
 		'No star role',
 		'Father',
@@ -158,7 +158,7 @@ test('buildOrderedStarRoleTargets iterates Today, No star role, individual star 
 		{ starRoleId: 'role-engineer', order: 2 },
 	])
 
-	expect(targets.map((target) => target.title)).toEqual([
+	expect(targets.map(target => target.title)).toEqual([
 		'Today',
 		'No star role',
 		'Father',
@@ -168,7 +168,7 @@ test('buildOrderedStarRoleTargets iterates Today, No star role, individual star 
 	])
 	expect(
 		targets.every(
-			(target) =>
+			target =>
 				target.kind === 'today' ||
 				target.kind === 'all' ||
 				target.kind === 'no-star-role' ||
@@ -379,7 +379,13 @@ test('functions handle bad or out-of-bounds inputs safely without NaN or throwin
 	expect(clampedHigh.incoming.opacity).toBe(1)
 
 	expect(resolveAdjacentTarget([], 0, 'next')).toBeNull()
-	expect(resolveAdjacentTarget(buildOrderedStarRoleTargets(sampleRoles, []), -1, 'next')).not.toBeNull()
+	expect(
+		resolveAdjacentTarget(
+			buildOrderedStarRoleTargets(sampleRoles, []),
+			-1,
+			'next',
+		),
+	).not.toBeNull()
 
 	const blankGroupTargets = buildOrderedStarRoleTargets(
 		[

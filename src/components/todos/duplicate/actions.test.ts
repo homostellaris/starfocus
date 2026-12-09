@@ -1,8 +1,5 @@
 import { expect, test } from 'bun:test'
-import {
-	combineNoteContents,
-	determineHighestStarPoints,
-} from './actions'
+import { combineNoteContents, determineHighestStarPoints } from './actions'
 
 // Happy path tests first
 test('combines unique note contents with markdown dividers', () => {
@@ -10,14 +7,13 @@ test('combines unique note contents with markdown dividers', () => {
 		'First important note',
 		'Second supplementary note',
 	])
-	expect(result).toBe('First important note\n\n---\n\nSecond supplementary note')
+	expect(result).toBe(
+		'First important note\n\n---\n\nSecond supplementary note',
+	)
 })
 
 test('deduplicates identical notes when combining', () => {
-	const result = combineNoteContents([
-		'Same note content',
-		'Same note content',
-	])
+	const result = combineNoteContents(['Same note content', 'Same note content'])
 	expect(result).toBe('Same note content')
 })
 

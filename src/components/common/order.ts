@@ -4,8 +4,7 @@ function order(...args: MudderParameters) {
 	return starMudder(...args)[0]
 }
 
-export const MAX_ORDER_KEY_LENGTH = 8;
-
+export const MAX_ORDER_KEY_LENGTH = 8
 
 /**
  * Its more elegant if the function doesn't care about returning an index that is out of bounds as this results in a

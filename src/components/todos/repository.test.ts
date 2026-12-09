@@ -45,9 +45,7 @@ function compareByOrder(first: WayfinderOrder, second: WayfinderOrder) {
 	return 0
 }
 
-function createFakeOrderTable<
-	EntryType extends { todoId: string },
->(
+function createFakeOrderTable<EntryType extends { todoId: string }>(
 	entries: Map<string, EntryType>,
 	sortedEntries?: () => EntryType[],
 ) {
@@ -148,7 +146,10 @@ it('picks an unpicked wayfinder todo for todayDate in todayOrder without modifyi
 	const picked = await repository.toggleTodaySelection('todo-2', '2026-11-29')
 
 	expect(picked).toBe(true)
-	expect(wayfinderEntries.get('todo-2')).toEqual({ todoId: 'todo-2', order: 'b' })
+	expect(wayfinderEntries.get('todo-2')).toEqual({
+		todoId: 'todo-2',
+		order: 'b',
+	})
 	const todayEntry = todayEntries.get('todo-2')
 	expect(todayEntry?.pickedDate).toBe('2026-11-29')
 	expect(todayEntry?.todayOrder).toBeDefined()
@@ -960,7 +961,10 @@ it('ignores empty todo identifiers and falls back to a valid calendar date when 
 		/^\d{4}-\d{2}-\d{2}$/,
 	)
 
-	wayfinderEntries.set('empty-key-todo', createWayfinderOrder('empty-key-todo', ''))
+	wayfinderEntries.set(
+		'empty-key-todo',
+		createWayfinderOrder('empty-key-todo', ''),
+	)
 	todayEntries.set(
 		'empty-key-todo',
 		createTodayOrder('empty-key-todo', '2026-11-29', 'a'),

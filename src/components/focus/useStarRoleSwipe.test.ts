@@ -1,6 +1,9 @@
 import { expect, spyOn, test } from 'bun:test'
 import type { StarRole } from '../db'
-import { buildOrderedStarRoleTargets, type SwipeDirection } from './starRoleSwipe'
+import {
+	buildOrderedStarRoleTargets,
+	type SwipeDirection,
+} from './starRoleSwipe'
 import {
 	COMMIT_ANIMATION_DURATION_MILLISECONDS,
 	createStarRoleSwipeController,
@@ -49,10 +52,8 @@ function createFakeElement({
 			return attributes[name] ?? null
 		},
 		closest(selector: string) {
-			const selectorParts = selector.split(',').map((part) => part.trim())
-			return matchedSelectors.some((matched) =>
-				selectorParts.includes(matched),
-			)
+			const selectorParts = selector.split(',').map(part => part.trim())
+			return matchedSelectors.some(matched => selectorParts.includes(matched))
 				? this
 				: null
 		},
@@ -447,7 +448,7 @@ test('supports rapid triple swipe in quick succession before React re-renders', 
 
 	harness.advanceTime(COMMIT_ANIMATION_DURATION_MILLISECONDS)
 	expect(harness.getHapticCount()).toBe(3)
-	expect(harness.analyticsEvents.map((entry) => entry.targetTitle)).toEqual([
+	expect(harness.analyticsEvents.map(entry => entry.targetTitle)).toEqual([
 		'No star role',
 		'Father',
 		'Partner',
@@ -506,9 +507,9 @@ test('ignores swipe start on interactive controls or in composed event path', ()
 
 	expect(shouldIgnoreSwipeStart(reorderHandle, documentReference)).toBe(true)
 	expect(shouldIgnoreSwipeStart(checkboxElement, documentReference)).toBe(true)
-	expect(
-		shouldIgnoreSwipeStart(floatingActionButton, documentReference),
-	).toBe(true)
+	expect(shouldIgnoreSwipeStart(floatingActionButton, documentReference)).toBe(
+		true,
+	)
 	expect(
 		shouldIgnoreSwipeStart(shadowChild, documentReference, [
 			shadowChild,
@@ -557,9 +558,7 @@ test('preserves the first committed role if a second rapid swipe is cancelled', 
 
 	expect(harness.appliedRoleSelections).toEqual([['']])
 	expect(harness.getLatestOverlayState().phase).toBe('cancelling')
-	expect(harness.getLatestOverlayState().fromTarget?.title).toBe(
-		'No star role',
-	)
+	expect(harness.getLatestOverlayState().fromTarget?.title).toBe('No star role')
 })
 
 test('swiping backward from No star role returns to Today and swiping backward from Today wraps to All', () => {
@@ -626,7 +625,7 @@ test('ignores secondary pointers, non-primary mouse buttons, single-target views
 		targets: sampleTargets,
 		starRoles: sampleRoles,
 		currentTargetIndex: 0,
-		activeStarRoles: [...sampleRoles.map((role) => role.id), ''],
+		activeStarRoles: [...sampleRoles.map(role => role.id), ''],
 	})
 	harness.performHorizontalSwipe({ deltaX: -140 })
 	expect(harness.overlayStates).toEqual([])

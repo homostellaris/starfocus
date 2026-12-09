@@ -77,8 +77,7 @@ export default function TodoModal({
 						starRole,
 						title,
 					},
-					location:
-						targetLocation ?? locationSelect.current?.value ?? location,
+					location: targetLocation ?? locationSelect.current?.value ?? location,
 				},
 				'confirm',
 			)

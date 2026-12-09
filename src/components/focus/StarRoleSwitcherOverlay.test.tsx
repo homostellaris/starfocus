@@ -1,6 +1,11 @@
 import { IonIcon } from '@ionic/react'
 import { expect, test } from 'bun:test'
-import { banSharp, rocketSharp, sparklesSharp, sunnySharp } from 'ionicons/icons'
+import {
+	banSharp,
+	rocketSharp,
+	sparklesSharp,
+	sunnySharp,
+} from 'ionicons/icons'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { StarRole, StarRoleGroup } from '../db'

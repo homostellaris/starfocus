@@ -36,10 +36,7 @@ it('resolves ties by star role order (lower order number wins)', () => {
 		['role-1', 1],
 		['role-2', 2],
 	])
-	const result = starSort(
-		[todo('a', 3, 'role-2'), todo('b', 3, 'role-1')],
-		map,
-	)
+	const result = starSort([todo('a', 3, 'role-2'), todo('b', 3, 'role-1')], map)
 	expect(result.map(item => item.id)).toEqual(['b', 'a'])
 })
 
@@ -114,10 +111,7 @@ it('sortByStarPoints does not mutate the input array', () => {
 it('handles todos with unknown star role as lowest priority in a tie', () => {
 	const map: StarRoleOrderMap = new Map([['role-1', 1]])
 	const result = starSort(
-		[
-			todo('unknown-role', 5, 'role-unknown'),
-			todo('known-role', 5, 'role-1'),
-		],
+		[todo('unknown-role', 5, 'role-unknown'), todo('known-role', 5, 'role-1')],
 		map,
 	)
 	expect(result.map(item => item.id)).toEqual(['known-role', 'unknown-role'])
@@ -125,10 +119,7 @@ it('handles todos with unknown star role as lowest priority in a tie', () => {
 
 it('preserves input order when both todos have roles absent from the map', () => {
 	const map: StarRoleOrderMap = new Map()
-	const result = starSort(
-		[todo('a', 5, 'role-x'), todo('b', 5, 'role-y')],
-		map,
-	)
+	const result = starSort([todo('a', 5, 'role-x'), todo('b', 5, 'role-y')], map)
 	expect(result.map(item => item.id)).toEqual(['a', 'b'])
 })
 

@@ -25,7 +25,7 @@ export function matchesQuery(
 			return todo =>
 				Boolean(
 					todo.snoozedUntil &&
-						dayjs(todo.snoozedUntil).isSameOrAfter(dayjs(), 'day'),
+					dayjs(todo.snoozedUntil).isSameOrAfter(dayjs(), 'day'),
 				)
 		} else if (token.startsWith('id:')) {
 			const targetIdentifier = token.slice(3)

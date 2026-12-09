@@ -1,10 +1,5 @@
 import matter from 'gray-matter'
-import {
-	Todo,
-	StarRole,
-	StarRoleGroup,
-	WayfinderOrder,
-} from '../db'
+import { Todo, StarRole, StarRoleGroup, WayfinderOrder } from '../db'
 
 export interface TodoWithRelations extends Todo {
 	starRoleData?: StarRole

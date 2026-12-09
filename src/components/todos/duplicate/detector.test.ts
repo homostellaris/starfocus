@@ -77,7 +77,12 @@ test('finds highest active fuzzy duplicate intercept candidate', () => {
 
 test('clusters duplicate todos across database and selects canonical active todo', () => {
 	const todos: Todo[] = [
-		{ id: '1', title: 'Prepare launch presentation', starPoints: 1, completedAt: new Date() },
+		{
+			id: '1',
+			title: 'Prepare launch presentation',
+			starPoints: 1,
+			completedAt: new Date(),
+		},
 		{ id: '2', title: 'prepare launch presentation!', starPoints: 5 },
 		{ id: '3', title: 'Completely unrelated errand', starPoints: 2 },
 	]
@@ -107,7 +112,10 @@ test('excludes dismissed pairs from clusters', () => {
 
 // Sad path tests second
 test('returns none for completely unrelated titles', () => {
-	const result = calculateTitleSimilarity('Buy oat milk', 'Call dentist tomorrow')
+	const result = calculateTitleSimilarity(
+		'Buy oat milk',
+		'Call dentist tomorrow',
+	)
 	expect(result.similarityScore).toBeLessThan(0.4)
 	expect(result.matchType).toBe('none')
 })
@@ -122,7 +130,9 @@ test('returns empty matches when no existing todos meet threshold', () => {
 })
 
 test('ignores existing todo if candidateTodoIdentifier matches itself during editing', () => {
-	const existingTodos: Todo[] = [{ id: 'target-id', title: 'Paint space station' }]
+	const existingTodos: Todo[] = [
+		{ id: 'target-id', title: 'Paint space station' },
+	]
 	const matches = findDuplicatesForTitle(
 		'Paint space station',
 		existingTodos,

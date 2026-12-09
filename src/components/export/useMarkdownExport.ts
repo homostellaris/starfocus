@@ -1,8 +1,5 @@
 import { useObservable } from 'dexie-react-hooks'
-import {
-	markdownExportService,
-	ExportStatus,
-} from './markdownExportService'
+import { markdownExportService, ExportStatus } from './markdownExportService'
 
 export type { ExportStatus }
 

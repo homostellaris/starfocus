@@ -34,13 +34,11 @@ const OVERLAY_MOOD_PALETTES: Record<Mode, OverlayMoodPalette> = {
 		warpStreakStops:
 			'rgba(251, 113, 133, 0.45), rgba(232, 121, 249, 0.55), rgba(96, 165, 250, 0.85)',
 		emblemStreakStops: 'rgba(96, 165, 250, 0.9), rgba(167, 139, 250, 0.45)',
-		incomingRingClass:
-			'border-blue-400/50 bg-zinc-900/90 shadow-cyan-500/40',
+		incomingRingClass: 'border-blue-400/50 bg-zinc-900/90 shadow-cyan-500/40',
 		incomingIconClass: 'text-blue-300',
 		allTargetIconColor: 'primary',
 		subtitleClass: 'text-blue-300/80',
-		activeDotClass:
-			'w-6 bg-blue-400 shadow-[0_0_8px_rgba(6,182,212,0.85)]',
+		activeDotClass: 'w-6 bg-blue-400 shadow-[0_0_8px_rgba(6,182,212,0.85)]',
 	},
 	hype: {
 		backdropGlow:
@@ -48,13 +46,11 @@ const OVERLAY_MOOD_PALETTES: Record<Mode, OverlayMoodPalette> = {
 		warpStreakStops:
 			'rgba(96, 165, 250, 0.45), rgba(232, 121, 249, 0.55), rgba(251, 113, 133, 0.85)',
 		emblemStreakStops: 'rgba(251, 113, 133, 0.9), rgba(232, 121, 249, 0.45)',
-		incomingRingClass:
-			'border-rose-400/50 bg-zinc-900/90 shadow-rose-500/40',
+		incomingRingClass: 'border-rose-400/50 bg-zinc-900/90 shadow-rose-500/40',
 		incomingIconClass: 'text-rose-300',
 		allTargetIconColor: 'danger',
 		subtitleClass: 'text-rose-300/80',
-		activeDotClass:
-			'w-6 bg-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.85)]',
+		activeDotClass: 'w-6 bg-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.85)]',
 	},
 }
 
@@ -109,8 +105,7 @@ export default function StarRoleSwitcherOverlay({
 	const resolvedClosingOpacity = Number.isFinite(closingOpacity)
 		? Math.min(1, Math.max(0, closingOpacity))
 		: 1
-	const combinedBackdropOpacity =
-		frame.backdropOpacity * resolvedClosingOpacity
+	const combinedBackdropOpacity = frame.backdropOpacity * resolvedClosingOpacity
 
 	return (
 		<div
@@ -361,7 +356,8 @@ function ConstellationDots({
 	progress: number
 	moodPalette: OverlayMoodPalette
 }) {
-	const highlightedIndex = progress >= COMMIT_PROGRESS_THRESHOLD ? targetIndex : activeTargetIndex
+	const highlightedIndex =
+		progress >= COMMIT_PROGRESS_THRESHOLD ? targetIndex : activeTargetIndex
 
 	return (
 		<div

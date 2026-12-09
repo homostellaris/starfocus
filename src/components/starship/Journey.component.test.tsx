@@ -55,7 +55,9 @@ it('renders the trajectory line with full-height positioning classes and starshi
 	)
 
 	expect(container.querySelector('#starship')).toBeTruthy()
-	const wrapper = container.querySelector('[data-testid="journey-ancestor"] > div')
+	const wrapper = container.querySelector(
+		'[data-testid="journey-ancestor"] > div',
+	)
 	expect(wrapper?.className).toContain('relative')
 	expect(wrapper?.className).toContain('min-h-full')
 	expect(wrapper?.className).toContain('min-w-[56px]')

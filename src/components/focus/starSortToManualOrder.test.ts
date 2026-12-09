@@ -168,10 +168,7 @@ it('includes todos matching a non-empty query across all star roles', () => {
 		onlyRoleA,
 	)
 
-	expect(result.map(entry => entry.todoId)).toEqual([
-		'alpha-high',
-		'alpha-low',
-	])
+	expect(result.map(entry => entry.todoId)).toEqual(['alpha-high', 'alpha-low'])
 	expect(result.map(entry => entry.order)).toEqual(['a', 'z'])
 })
 

@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test'
-import MomentumSettingsIcon, { calculateRatchetProgress } from './MomentumSettingsIcon'
+import MomentumSettingsIcon, {
+	calculateRatchetProgress,
+} from './MomentumSettingsIcon'
 
 test('calculateRatchetProgress produces zero at start and 1 at completion', () => {
 	expect(calculateRatchetProgress(0, 300)).toBe(0)

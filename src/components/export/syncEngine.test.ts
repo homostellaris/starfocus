@@ -55,7 +55,9 @@ function makeCloud(isLoggedIn: boolean | null, phase: string) {
 	return {
 		currentUser: { value: isLoggedIn === null ? null : { isLoggedIn } },
 		syncState: new BehaviorSubject({ phase }),
-	} as unknown as CloudStateInterface & { syncState: BehaviorSubject<{ phase: string }> }
+	} as unknown as CloudStateInterface & {
+		syncState: BehaviorSubject<{ phase: string }>
+	}
 }
 
 describe('waitForCloudReady', () => {

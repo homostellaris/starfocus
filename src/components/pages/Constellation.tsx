@@ -63,61 +63,64 @@ export default function Constellation() {
 
 	return (
 		<IonPage>
-				<Header title="Constellation" backHref="/home" />
-				<IonContent fullscreen>
-					{isLoading ? (
-						<div className="flex items-center justify-center h-full">
-							<IonSpinner
-								className="w-20 h-20"
-								name="dots"
-							/>
-						</div>
-					) : data[0].length === 0 ? (
-						<div className="flex flex-col items-center justify-center h-full gap-5">
-							<IonIcon
-								icon={starOutline}
-								size="large"
-							/>
-							<p>
-								Create some roles to focus on what matters in different areas of
-								your life
-							</p>
-						</div>
-					) : (
-						<div className="max-w-2xl mx-auto">
-							<StarRolesList
-								starRoles={data[0]}
-								starRoleGroups={data[1]}
-								starRolesOrder={data[2]}
-							/>
-						</div>
-					)}
-					<IonFab
-						ref={fab}
-						slot="fixed"
-						vertical="bottom"
-						horizontal="end"
-					>
-						<IonFabButton color="success">
-							<IonIcon icon={add}></IonIcon>
+			<Header
+				title="Constellation"
+				backHref="/home"
+			/>
+			<IonContent fullscreen>
+				{isLoading ? (
+					<div className="flex items-center justify-center h-full">
+						<IonSpinner
+							className="w-20 h-20"
+							name="dots"
+						/>
+					</div>
+				) : data[0].length === 0 ? (
+					<div className="flex flex-col items-center justify-center h-full gap-5">
+						<IonIcon
+							icon={starOutline}
+							size="large"
+						/>
+						<p>
+							Create some roles to focus on what matters in different areas of
+							your life
+						</p>
+					</div>
+				) : (
+					<div className="max-w-2xl mx-auto">
+						<StarRolesList
+							starRoles={data[0]}
+							starRoleGroups={data[1]}
+							starRolesOrder={data[2]}
+						/>
+					</div>
+				)}
+				<IonFab
+					ref={fab}
+					slot="fixed"
+					vertical="bottom"
+					horizontal="end"
+				>
+					<IonFabButton color="success">
+						<IonIcon icon={add}></IonIcon>
+					</IonFabButton>
+					<IonFabList side="top">
+						<IonFabButton
+							id="create-star-role"
+							onClick={openCreateStarRoleModal}
+						>
+							<IonIcon icon={starHalfSharp}></IonIcon>
 						</IonFabButton>
-						<IonFabList side="top">
-							<IonFabButton
-								id="create-star-role"
-								onClick={openCreateStarRoleModal}
-							>
-								<IonIcon icon={starHalfSharp}></IonIcon>
-							</IonFabButton>
-							<IonFabButton id="create-star-role-group">
-								<IonIcon
-									onClick={openCreateStarRoleGroupModal}
-									icon={layersSharp}
-								></IonIcon>
-							</IonFabButton>
-						</IonFabList>
-					</IonFab>
-				</IonContent>
-			</IonPage>
+						<IonFabButton id="create-star-role-group">
+							<IonIcon
+								onClick={openCreateStarRoleGroupModal}
+								icon={layersSharp}
+							></IonIcon>
+						</IonFabButton>
+					</IonFabList>
+				</IonFab>
+			</IonContent>
+		</IonPage>
 	)
 }
 
@@ -133,10 +136,13 @@ function StarRolesList({
 	const [presentStarRoleActionSheet] = useStarRoleActionSheet()
 
 	const groupTitleById = new Map(starRoleGroups.map(g => [g.id, g.title]))
-	const orderByRoleId = new Map(starRolesOrder.map(({ starRoleId, order }) => [starRoleId, order]))
+	const orderByRoleId = new Map(
+		starRolesOrder.map(({ starRoleId, order }) => [starRoleId, order]),
+	)
 
 	const sortedRoles = [...starRoles].sort((firstRole, secondRole) => {
-		const firstOrder = orderByRoleId.get(firstRole.id) ?? Number.MAX_SAFE_INTEGER
+		const firstOrder =
+			orderByRoleId.get(firstRole.id) ?? Number.MAX_SAFE_INTEGER
 		const secondOrder =
 			orderByRoleId.get(secondRole.id) ?? Number.MAX_SAFE_INTEGER
 		return firstOrder - secondOrder
@@ -183,12 +189,16 @@ function StarRolesList({
 }
 
 function useSeedMissingStarRoleOrders(
-	data: [StarRole[], StarRoleGroup[], { starRoleId: string; order: number }[]] | undefined,
+	data:
+		| [StarRole[], StarRoleGroup[], { starRoleId: string; order: number }[]]
+		| undefined,
 ) {
 	useEffect(() => {
 		if (!data) return
 		const [starRoles, , starRolesOrder] = data
-		const orderedIds = new Set(starRolesOrder.map(orderEntry => orderEntry.starRoleId))
+		const orderedIds = new Set(
+			starRolesOrder.map(orderEntry => orderEntry.starRoleId),
+		)
 		const hasMissing = starRoles.some(starRole => !orderedIds.has(starRole.id))
 		if (!hasMissing) return
 

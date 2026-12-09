@@ -21,7 +21,10 @@ export function useSnoozeTodoModal(): [
 		todo,
 	})
 	const snoozeTodo = useCallback(
-		async ({ todoId, snoozedUntil }: WayfinderOrder, location: ListType = ListType.wayfinder) => {
+		async (
+			{ todoId, snoozedUntil }: WayfinderOrder,
+			location: ListType = ListType.wayfinder,
+		) => {
 			if (location === ListType.wayfinder)
 				await db.wayfinderOrder.update(todoId, {
 					snoozedUntil,

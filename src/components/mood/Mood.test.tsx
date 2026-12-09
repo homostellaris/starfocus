@@ -39,12 +39,16 @@ it('switches shared mood state and renders only one audio element when two Mood 
 	expect(screen.getByTestId('mood-consumer').textContent).toBe('hype')
 	expect(
 		container
-			.querySelector('[data-testid="sidebar-slot"] [data-testid="mood-control"]')
+			.querySelector(
+				'[data-testid="sidebar-slot"] [data-testid="mood-control"]',
+			)
 			?.getAttribute('data-mood'),
 	).toBe('hype')
 	expect(
 		container
-			.querySelector('[data-testid="floating-slot"] [data-testid="mood-control"]')
+			.querySelector(
+				'[data-testid="floating-slot"] [data-testid="mood-control"]',
+			)
 			?.getAttribute('data-mood'),
 	).toBe('hype')
 })

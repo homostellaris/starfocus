@@ -72,10 +72,7 @@ export default function Duplicates() {
 		const duplicateIdentifiers = cluster.duplicateTodos.map(
 			duplicate => duplicate.todo.id,
 		)
-		await mergeDuplicateTodos(
-			cluster.canonicalTodo.id,
-			duplicateIdentifiers,
-		)
+		await mergeDuplicateTodos(cluster.canonicalTodo.id, duplicateIdentifiers)
 		presentToast({
 			message: `Merged duplicates into "${cluster.canonicalTodo.title}"`,
 			duration: 2000,
@@ -102,12 +99,10 @@ export default function Duplicates() {
 						</div>
 						<p className="leading-relaxed">
 							Merging keeps the card&apos;s{' '}
-							<strong className="text-primary font-semibold">
-								Primary
-							</strong>{' '}
-							task and combines any notes, retains the highest star
-							points and star role, and reassigns check-in visits before
-							removing the duplicate tasks shown as chips.
+							<strong className="text-primary font-semibold">Primary</strong>{' '}
+							task and combines any notes, retains the highest star points and
+							star role, and reassigns check-in visits before removing the
+							duplicate tasks shown as chips.
 						</p>
 					</div>
 
@@ -135,9 +130,7 @@ export default function Duplicates() {
 									className="text-4xl"
 								/>
 							</div>
-							<h2 className="mt-4 text-lg font-bold text-white">
-								Orbit Clear
-							</h2>
+							<h2 className="mt-4 text-lg font-bold text-white">Orbit Clear</h2>
 							<p className="mt-1 max-w-sm text-xs text-neutral-400">
 								No duplicate tasks detected in your database.
 							</p>
@@ -153,8 +146,7 @@ export default function Duplicates() {
 						</div>
 					) : (
 						queryData.clusters.map(cluster => {
-							const primaryStarPoints =
-								cluster.canonicalTodo.starPoints ?? 0
+							const primaryStarPoints = cluster.canonicalTodo.starPoints ?? 0
 							const primaryStarRole = queryData.starRoleMap.get(
 								cluster.canonicalTodo.starRole ?? '',
 							)

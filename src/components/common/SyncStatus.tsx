@@ -20,9 +20,7 @@ import {
 	type ExportStatus,
 } from '../export/useMarkdownExport'
 import { markdownExportService } from '../export/markdownExportService'
-import MomentumSyncIcon, {
-	type MomentumTelemetry,
-} from './MomentumSyncIcon'
+import MomentumSyncIcon, { type MomentumTelemetry } from './MomentumSyncIcon'
 
 export function CloudSyncStatusBadge({
 	user: _user,
@@ -155,9 +153,9 @@ export default function SyncStatus({
 	const isFullSyncing = exportStatus?.fullSync?.phase === 'in-progress'
 	const isSyncingActive = Boolean(
 		isCloudSyncing ||
-			isIncrementalSyncing ||
-			isFullSyncing ||
-			exportStatus?.isSyncing,
+		isIncrementalSyncing ||
+		isFullSyncing ||
+		exportStatus?.isSyncing,
 	)
 
 	function formatTime(date: Date) {

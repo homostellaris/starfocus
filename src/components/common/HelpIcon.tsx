@@ -55,16 +55,29 @@ export default function HelpIcon({
 			}}
 		>
 			<defs>
-				<mask id={maskIdentifier} maskContentUnits="userSpaceOnUse">
-					<rect width="512" height="512" fill="white" />
+				<mask
+					id={maskIdentifier}
+					maskContentUnits="userSpaceOnUse"
+				>
+					<rect
+						width="512"
+						height="512"
+						fill="white"
+					/>
 					<g
 						className="curious-question-mark"
 						style={{
 							transformOrigin: '256px 256px',
 						}}
 					>
-						<path d={QUESTION_MARK_DOT} fill="black" />
-						<path d={QUESTION_MARK_HOOK} fill="black" />
+						<path
+							d={QUESTION_MARK_DOT}
+							fill="black"
+						/>
+						<path
+							d={QUESTION_MARK_HOOK}
+							fill="black"
+						/>
 					</g>
 				</mask>
 			</defs>

@@ -33,7 +33,10 @@ export function calculateRatchetProgress(
 	elapsedMilliseconds: number,
 	stepDurationMilliseconds: number,
 ): number {
-	if (stepDurationMilliseconds <= 0 || elapsedMilliseconds >= stepDurationMilliseconds) {
+	if (
+		stepDurationMilliseconds <= 0 ||
+		elapsedMilliseconds >= stepDurationMilliseconds
+	) {
 		return 1
 	}
 	if (elapsedMilliseconds <= 0) {
@@ -87,7 +90,7 @@ export default function MomentumSettingsIcon({
 		if (controlledIsOpen !== undefined) return
 
 		let isMounted = true
-		menuController.isOpen('end').then((open) => {
+		menuController.isOpen('end').then(open => {
 			if (isMounted) setInternalIsOpen(open)
 		})
 
@@ -227,7 +230,10 @@ export default function MomentumSettingsIcon({
 			}
 		}
 
-		if (ratchetState.state !== 'idle' && !ratchetState.animationFrameIdentifier) {
+		if (
+			ratchetState.state !== 'idle' &&
+			!ratchetState.animationFrameIdentifier
+		) {
 			ratchetState.animationFrameIdentifier = requestAnimationFrame(step)
 		}
 
@@ -238,7 +244,14 @@ export default function MomentumSettingsIcon({
 				ratchetState.animationFrameIdentifier = 0
 			}
 		}
-	}, [isMenuOpen, enablePhysics, stepIncrement, stepDuration, holdDuration, onTelemetryChange])
+	}, [
+		isMenuOpen,
+		enablePhysics,
+		stepIncrement,
+		stepDuration,
+		holdDuration,
+		onTelemetryChange,
+	])
 
 	const pixelSize = resolvePixelSize(size)
 	const displayedPhase = enablePhysics

@@ -92,8 +92,7 @@ export function useStarRoleSwipe(starRoles: StarRole[] | undefined) {
 	)
 
 	const headerTitle = useMemo(
-		() =>
-			resolveHomeHeaderTitle(targets, activeStarRoles, allStarRolesActive),
+		() => resolveHomeHeaderTitle(targets, activeStarRoles, allStarRolesActive),
 		[targets, activeStarRoles, allStarRolesActive],
 	)
 
@@ -304,10 +303,7 @@ export function createStarRoleSwipeController(
 
 		if (viewState.expectedActiveStarRoles !== null) {
 			if (
-				areStringArraysEqual(
-					activeStarRoles,
-					viewState.expectedActiveStarRoles,
-				)
+				areStringArraysEqual(activeStarRoles, viewState.expectedActiveStarRoles)
 			) {
 				viewState.expectedActiveStarRoles = null
 				viewState.resolvedCurrentTargetIndex = currentTargetIndex
@@ -577,7 +573,8 @@ export function createStarRoleSwipeController(
 		gestureState.progress = 0
 		gestureState.activeTargetIndex = startIndex
 		gestureState.targetIndex = startIndex
-		gestureState.fromTarget = viewState.targets[startIndex] ?? viewState.targets[0]
+		gestureState.fromTarget =
+			viewState.targets[startIndex] ?? viewState.targets[0]
 		gestureState.toTarget = null
 
 		const swipeSpanPixels = resolveSwipeSpanPixels(
@@ -761,17 +758,16 @@ function resolveSwipeControllerEnvironment(
 		now: overrides.now ?? (() => performance.now()),
 		requestAnimationFrame:
 			overrides.requestAnimationFrame ??
-			((callback) => window.requestAnimationFrame(callback)),
+			(callback => window.requestAnimationFrame(callback)),
 		cancelAnimationFrame:
 			overrides.cancelAnimationFrame ??
-			((identifier) => window.cancelAnimationFrame(identifier)),
+			(identifier => window.cancelAnimationFrame(identifier)),
 		setTimeout:
 			overrides.setTimeout ??
 			((callback, delayMilliseconds) =>
 				window.setTimeout(callback, delayMilliseconds)),
 		clearTimeout:
-			overrides.clearTimeout ??
-			((identifier) => window.clearTimeout(identifier)),
+			overrides.clearTimeout ?? (identifier => window.clearTimeout(identifier)),
 		getViewportWidthPixels:
 			overrides.getViewportWidthPixels ?? (() => window.innerWidth),
 		documentReference:
@@ -792,7 +788,7 @@ function resolveSwipeControllerEnvironment(
 			overrides.getBodyUserSelect ?? (() => document.body.style.userSelect),
 		setBodyUserSelect:
 			overrides.setBodyUserSelect ??
-			((value) => {
+			(value => {
 				document.body.style.userSelect = value
 			}),
 		suppressNextClick: overrides.suppressNextClick ?? suppressNextClick,
@@ -842,7 +838,7 @@ export function shouldIgnoreSwipeStart(
 		return true
 	}
 
-	return eventPath.some((entry) => isExcludedSwipeTarget(entry))
+	return eventPath.some(entry => isExcludedSwipeTarget(entry))
 }
 
 function isExcludedSwipeTarget(target: EventTarget | null): boolean {

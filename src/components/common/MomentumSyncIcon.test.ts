@@ -66,7 +66,8 @@ test('calculateNextVelocity applies inertial drag decay when impulse ends', () =
 		deltaSeconds,
 	})
 
-	const expectedVelocity = initialVelocity * Math.exp(-frictionCoefficient * deltaSeconds)
+	const expectedVelocity =
+		initialVelocity * Math.exp(-frictionCoefficient * deltaSeconds)
 	expect(Math.abs(nextVelocity - expectedVelocity)).toBeLessThan(0.001)
 	expect(nextVelocity).toBeLessThan(initialVelocity)
 	expect(nextVelocity).toBeGreaterThan(0)

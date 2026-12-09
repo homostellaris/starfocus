@@ -30,8 +30,7 @@ import useSettings from './useSettings'
 
 export const SettingsMenu = () => {
 	const storedObsidianSettings = useSettings('obsidian') as
-		| ObsidianSettingsType
-		| undefined
+		ObsidianSettingsType | undefined
 
 	const [localVault, setLocalVault] = useState<string | null>(null)
 	const [localFolder, setLocalFolder] = useState<string | null>(null)
@@ -89,8 +88,7 @@ export const SettingsMenu = () => {
 					</IonCardHeader>
 					<IonCardContent className="space-y-3 pt-0">
 						<p className="text-xs text-neutral-400">
-							Scan and resolve similar or duplicate tasks across your
-							galaxy.
+							Scan and resolve similar or duplicate tasks across your galaxy.
 						</p>
 						<IonButton
 							expand="block"

@@ -238,9 +238,7 @@ export function TodoCard({
 					{showTodayIndicator && (
 						<IonIcon
 							aria-label={
-								isPickedForToday
-									? 'Picked for Today'
-									: 'Tap to pick for Today'
+								isPickedForToday ? 'Picked for Today' : 'Tap to pick for Today'
 							}
 							className="h-5 w-5 shrink-0"
 							color={isPickedForToday ? 'warning' : 'medium'}
@@ -251,9 +249,7 @@ export function TodoCard({
 							}
 							icon={isPickedForToday ? sunnySharp : sunnyOutline}
 							title={
-								isPickedForToday
-									? 'Picked for Today'
-									: 'Tap to pick for Today'
+								isPickedForToday ? 'Picked for Today' : 'Tap to pick for Today'
 							}
 						/>
 					)}

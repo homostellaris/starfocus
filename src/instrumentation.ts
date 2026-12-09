@@ -54,11 +54,7 @@ const computeSha1Digest = (data: Uint8Array): ArrayBuffer => {
 
 	const workingSchedule = new Uint32Array(80)
 
-	for (
-		let blockIndex = 0;
-		blockIndex < words.length;
-		blockIndex += 16
-	) {
+	for (let blockIndex = 0; blockIndex < words.length; blockIndex += 16) {
 		for (let index = 0; index < 16; index++) {
 			workingSchedule[index] = words[blockIndex + index]
 		}
@@ -68,8 +64,7 @@ const computeSha1Digest = (data: Uint8Array): ArrayBuffer => {
 				workingSchedule[index - 8] ^
 				workingSchedule[index - 14] ^
 				workingSchedule[index - 16]
-			workingSchedule[index] =
-				(combinedWord << 1) | (combinedWord >>> 31)
+			workingSchedule[index] = (combinedWord << 1) | (combinedWord >>> 31)
 		}
 
 		let currentA = hash0
@@ -89,9 +84,7 @@ const computeSha1Digest = (data: Uint8Array): ArrayBuffer => {
 				roundConstant = 0x6ed9eba1
 			} else if (index < 60) {
 				roundFunction =
-					(currentB & currentC) |
-					(currentB & currentD) |
-					(currentC & currentD)
+					(currentB & currentC) | (currentB & currentD) | (currentC & currentD)
 				roundConstant = 0x8f1bbcdc
 			} else {
 				roundFunction = currentB ^ currentC ^ currentD
@@ -138,18 +131,12 @@ if (typeof window !== 'undefined') {
 				data: BufferSource,
 			): Promise<ArrayBuffer> => {
 				const algorithmName =
-					typeof algorithm === 'string'
-						? algorithm
-						: algorithm?.name || ''
+					typeof algorithm === 'string' ? algorithm : algorithm?.name || ''
 				if (/sha-?1/i.test(algorithmName)) {
 					const dataBytes =
 						data instanceof ArrayBuffer
 							? new Uint8Array(data)
-							: new Uint8Array(
-									data.buffer,
-									data.byteOffset,
-									data.byteLength,
-								)
+							: new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
 					return computeSha1Digest(dataBytes)
 				}
 				throw new Error(
@@ -243,7 +230,7 @@ if (typeof window !== 'undefined' && window.console) {
 					if (isDexieCloudNetworkError(errorArguments)) {
 						originalConsoleDebug(
 							'Dexie Cloud background sync network event:',
-							...errorArguments
+							...errorArguments,
 						)
 						return
 					}
@@ -269,9 +256,8 @@ if (typeof window !== 'undefined' && window.console) {
 			event.preventDefault()
 			originalConsoleDebug(
 				'Dexie Cloud background sync network rejection handled:',
-				event.reason
+				event.reason,
 			)
 		}
 	})
 }
-

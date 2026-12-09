@@ -36,7 +36,10 @@ import {
 } from 'ionicons/icons'
 import dayjs from 'dayjs'
 import { Header } from '../common/Header'
-import SyncStatus, { CloudSyncStatusBadge, MarkdownSyncStatusBadge } from '../common/SyncStatus'
+import SyncStatus, {
+	CloudSyncStatusBadge,
+	MarkdownSyncStatusBadge,
+} from '../common/SyncStatus'
 import MomentumSyncIcon, {
 	type MomentumTelemetry,
 } from '../common/MomentumSyncIcon'
@@ -138,8 +141,7 @@ const CATALOG_ITEMS: CatalogItem[] = [
 		key: 'cloud-sync',
 		title: 'Cloud Sync Details & Status',
 		subtitle: 'Dexie Cloud Database Replication',
-		description:
-			'Detailed replication metrics and current sync indicators',
+		description: 'Detailed replication metrics and current sync indicators',
 		icon: cloudDoneSharp,
 		iconColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
 		badge: 'Database',
@@ -216,14 +218,14 @@ const CATALOG_ITEMS: CatalogItem[] = [
 	},
 ]
 
-const VALID_COMPONENTS: ComponentKey[] = CATALOG_ITEMS.map((item) => item.key)
+const VALID_COMPONENTS: ComponentKey[] = CATALOG_ITEMS.map(item => item.key)
 
 const COMPONENT_TITLES: Record<ComponentKey, string> = Object.fromEntries(
-	CATALOG_ITEMS.map((item) => [item.key, item.title])
+	CATALOG_ITEMS.map(item => [item.key, item.title]),
 ) as Record<ComponentKey, string>
 
 const COMPONENT_DESCRIPTIONS: Record<ComponentKey, string> = Object.fromEntries(
-	CATALOG_ITEMS.map((item) => [item.key, item.description])
+	CATALOG_ITEMS.map(item => [item.key, item.description]),
 ) as Record<ComponentKey, string>
 
 function WorkbenchContent() {
@@ -238,20 +240,28 @@ function WorkbenchContent() {
 
 	// --- State Simulator Knobs for Sync Menu ---
 	const [cloudLoggedIn, setCloudLoggedIn] = useState(true)
-	const [cloudPhase, setCloudPhase] = useState<'in-sync' | 'pushing' | 'pulling' | 'offline' | 'error'>('in-sync')
+	const [cloudPhase, setCloudPhase] = useState<
+		'in-sync' | 'pushing' | 'pulling' | 'offline' | 'error'
+	>('in-sync')
 	const [cloudProgress, setCloudProgress] = useState(0.65)
 	const [cloudHasError, setCloudHasError] = useState(false)
-	const [cloudErrorMessage, setCloudErrorMessage] = useState('Network request timed out')
+	const [cloudErrorMessage, setCloudErrorMessage] = useState(
+		'Network request timed out',
+	)
 	const [userEmail] = useState('astronomer@starfocus.app')
 
 	const [markdownEnabled, setMarkdownEnabled] = useState(true)
 	const [markdownNeedsReconnect, setMarkdownNeedsReconnect] = useState(false)
 	const [markdownIsSyncing, setMarkdownIsSyncing] = useState(false)
-	const [markdownFullSyncPhase, setMarkdownFullSyncPhase] = useState<'idle' | 'in-progress' | 'complete'>('idle')
+	const [markdownFullSyncPhase, setMarkdownFullSyncPhase] = useState<
+		'idle' | 'in-progress' | 'complete'
+	>('idle')
 	const [markdownCompletedFiles, setMarkdownCompletedFiles] = useState(14)
 	const [markdownTotalFiles, setMarkdownTotalFiles] = useState(38)
 	const [markdownHasError, setMarkdownHasError] = useState(false)
-	const [markdownErrorMessage, setMarkdownErrorMessage] = useState('File permission not granted')
+	const [markdownErrorMessage, setMarkdownErrorMessage] = useState(
+		'File permission not granted',
+	)
 	const [createdCount] = useState(2)
 	const [updatedCount] = useState(5)
 	const [deletedCount] = useState(0)
@@ -261,14 +271,17 @@ function WorkbenchContent() {
 	const [momentumMaxVelocity, setMomentumMaxVelocity] = useState(540)
 	const [momentumAcceleration, setMomentumAcceleration] = useState(960)
 	const [momentumFriction, setMomentumFriction] = useState(2.4)
-	const [momentumMinImpulseDuration, setMomentumMinImpulseDuration] = useState(650)
-	const [momentumTelemetry, setMomentumTelemetry] = useState<MomentumTelemetry>({
-		phase: 'idle',
-		velocity: 0,
-		angle: 0,
-		isSyncing: false,
-		isCoasting: false,
-	})
+	const [momentumMinImpulseDuration, setMomentumMinImpulseDuration] =
+		useState(650)
+	const [momentumTelemetry, setMomentumTelemetry] = useState<MomentumTelemetry>(
+		{
+			phase: 'idle',
+			velocity: 0,
+			angle: 0,
+			isSyncing: false,
+			isCoasting: false,
+		},
+	)
 
 	const controlsSheetRef = useRef<HTMLIonModalElement | null>(null)
 
@@ -288,13 +301,15 @@ function WorkbenchContent() {
 	const [settingsStepIncrement, setSettingsStepIncrement] = useState(60)
 	const [settingsStepDuration, setSettingsStepDuration] = useState(280)
 	const [settingsHoldDuration, setSettingsHoldDuration] = useState(900)
-	const [settingsTelemetry, setSettingsTelemetry] = useState<MomentumTelemetry>({
-		phase: 'idle',
-		velocity: 0,
-		angle: 0,
-		isSyncing: false,
-		isCoasting: false,
-	})
+	const [settingsTelemetry, setSettingsTelemetry] = useState<MomentumTelemetry>(
+		{
+			phase: 'idle',
+			velocity: 0,
+			angle: 0,
+			isSyncing: false,
+			isCoasting: false,
+		},
+	)
 
 	const triggerPulseSettings = (durationMilliseconds: number) => {
 		setSettingsMenuOpen(true)
@@ -321,12 +336,18 @@ function WorkbenchContent() {
 
 	// --- Pulse Graph Knobs ---
 	const [pulseStarPoints, setPulseStarPoints] = useState(5)
-	const [pulsePreset, setPulsePreset] = useState<'streak' | 'recent' | 'sporadic' | 'empty'>('streak')
+	const [pulsePreset, setPulsePreset] = useState<
+		'streak' | 'recent' | 'sporadic' | 'empty'
+	>('streak')
 
 	// --- Duplicate Detector Knobs ---
-	const [duplicateSimulatedTitle, setDuplicateSimulatedTitle] = useState('Buy oatmilk')
-	const [duplicatePreset, setDuplicatePreset] = useState<'fuzzy' | 'exact' | 'mixed' | 'clean'>('fuzzy')
-	const [duplicatePreventionActive, setDuplicatePreventionActive] = useState(true)
+	const [duplicateSimulatedTitle, setDuplicateSimulatedTitle] =
+		useState('Buy oatmilk')
+	const [duplicatePreset, setDuplicatePreset] = useState<
+		'fuzzy' | 'exact' | 'mixed' | 'clean'
+	>('fuzzy')
+	const [duplicatePreventionActive, setDuplicatePreventionActive] =
+		useState(true)
 
 	const workbenchSimulatedMatches: DuplicateMatch[] = useMemo(() => {
 		if (!duplicateSimulatedTitle.trim()) return []
@@ -344,10 +365,16 @@ function WorkbenchContent() {
 		for (let i = 0; i < 14; i++) {
 			const d = dayjs().subtract(i, 'day').toDate()
 			if (pulsePreset === 'streak') {
-				list.push({ todoId: 'bench-1', date: d }, { todoId: 'bench-1', date: d })
+				list.push(
+					{ todoId: 'bench-1', date: d },
+					{ todoId: 'bench-1', date: d },
+				)
 			} else if (pulsePreset === 'recent') {
 				if (i < 4) {
-					list.push({ todoId: 'bench-1', date: d }, { todoId: 'bench-1', date: d })
+					list.push(
+						{ todoId: 'bench-1', date: d },
+						{ todoId: 'bench-1', date: d },
+					)
 				}
 			} else if (pulsePreset === 'sporadic') {
 				if (i % 2 === 0) {
@@ -412,7 +439,7 @@ function WorkbenchContent() {
 			| 'pulse-recent'
 			| 'pulse-cold'
 			| 'mood-chill'
-			| 'mood-hype'
+			| 'mood-hype',
 	) => {
 		switch (preset) {
 			case 'synced':
@@ -534,7 +561,10 @@ function WorkbenchContent() {
 				},
 				{
 					id: 'toggle-continuous',
-					label: cloudPhase === 'pushing' ? '⏹ Stop Continuous' : '▶ Continuous Sync',
+					label:
+						cloudPhase === 'pushing'
+							? '⏹ Stop Continuous'
+							: '▶ Continuous Sync',
 					action: () => {
 						if (cloudPhase === 'pushing') {
 							setCloudPhase('in-sync')
@@ -574,7 +604,9 @@ function WorkbenchContent() {
 			return [
 				{
 					id: 'settings-open',
-					label: settingsMenuOpen ? '⏹ Close Menu (Coast)' : '▶ Open Menu (Cruise)',
+					label: settingsMenuOpen
+						? '⏹ Close Menu (Coast)'
+						: '▶ Open Menu (Cruise)',
 					action: () => setSettingsMenuOpen(!settingsMenuOpen),
 					active: settingsMenuOpen,
 				},
@@ -616,7 +648,9 @@ function WorkbenchContent() {
 			return [
 				{
 					id: 'help-toggle',
-					label: helpPopoverOpen ? '⏹ Close Popover (Resting)' : '✨ Open Popover (Beacon)',
+					label: helpPopoverOpen
+						? '⏹ Close Popover (Resting)'
+						: '✨ Open Popover (Beacon)',
 					action: () => setHelpPopoverOpen(!helpPopoverOpen),
 					active: helpPopoverOpen,
 				},
@@ -865,7 +899,7 @@ function WorkbenchContent() {
 						<span>Inline List Embed</span>
 						<IonToggle
 							checked={syncStatusInline}
-							onIonChange={(e) => setSyncStatusInline(e.detail.checked)}
+							onIonChange={e => setSyncStatusInline(e.detail.checked)}
 						/>
 					</div>
 				</div>
@@ -876,35 +910,41 @@ function WorkbenchContent() {
 				<>
 					{/* Cloud Sync Knobs */}
 					<div className="space-y-3 pt-3 border-t border-neutral-800/60 text-xs">
-						<h4 className="font-semibold text-neutral-300">Cloud Sync Controls</h4>
+						<h4 className="font-semibold text-neutral-300">
+							Cloud Sync Controls
+						</h4>
 						<div className="flex items-center justify-between">
 							<span>User Logged In</span>
 							<IonToggle
 								checked={cloudLoggedIn}
-								onIonChange={(e) => setCloudLoggedIn(e.detail.checked)}
+								onIonChange={e => setCloudLoggedIn(e.detail.checked)}
 							/>
 						</div>
 						<div>
-							<span className="block mb-1 text-neutral-400">Replication Phase</span>
+							<span className="block mb-1 text-neutral-400">
+								Replication Phase
+							</span>
 							<IonSelect
 								id="cloud-phase-select"
 								interface="popover"
 								value={cloudPhase}
-								onIonChange={(e) =>
+								onIonChange={e =>
 									setCloudPhase(
 										e.detail.value as
-											| 'in-sync'
-											| 'pushing'
-											| 'pulling'
-											| 'offline'
-											| 'error'
+											'in-sync' | 'pushing' | 'pulling' | 'offline' | 'error',
 									)
 								}
 								className="w-full rounded border border-neutral-700 bg-neutral-800 px-2 py-1 text-xs text-neutral-200"
 							>
-								<IonSelectOption value="in-sync">In-Sync (Connected)</IonSelectOption>
-								<IonSelectOption value="pushing">Pushing (Uploading changes)</IonSelectOption>
-								<IonSelectOption value="pulling">Pulling (Downloading changes)</IonSelectOption>
+								<IonSelectOption value="in-sync">
+									In-Sync (Connected)
+								</IonSelectOption>
+								<IonSelectOption value="pushing">
+									Pushing (Uploading changes)
+								</IonSelectOption>
+								<IonSelectOption value="pulling">
+									Pulling (Downloading changes)
+								</IonSelectOption>
 								<IonSelectOption value="offline">Offline</IonSelectOption>
 								<IonSelectOption value="error">Error</IonSelectOption>
 							</IonSelect>
@@ -921,7 +961,7 @@ function WorkbenchContent() {
 									max={1}
 									step={0.05}
 									value={cloudProgress}
-									onIonChange={(e) => setCloudProgress(e.detail.value as number)}
+									onIonChange={e => setCloudProgress(e.detail.value as number)}
 								/>
 							</div>
 						)}
@@ -930,18 +970,24 @@ function WorkbenchContent() {
 							<span>Simulate Error</span>
 							<IonToggle
 								checked={cloudHasError}
-								onIonChange={(e) => setCloudHasError(e.detail.checked)}
+								onIonChange={e => setCloudHasError(e.detail.checked)}
 							/>
 						</div>
 
 						{cloudHasError && (
 							<div>
-								<span className="block mb-1 text-neutral-400">Error Message</span>
-								<div className="text-xs text-red-400 mb-1.5 font-mono">{cloudErrorMessage}</div>
+								<span className="block mb-1 text-neutral-400">
+									Error Message
+								</span>
+								<div className="text-xs text-red-400 mb-1.5 font-mono">
+									{cloudErrorMessage}
+								</div>
 								<IonInput
 									type="text"
 									value={cloudErrorMessage}
-									onIonInput={(e) => setCloudErrorMessage((e.detail.value as string) || '')}
+									onIonInput={e =>
+										setCloudErrorMessage((e.detail.value as string) || '')
+									}
 									className="w-full rounded border border-red-900/50 bg-neutral-900 px-2 py-1 text-xs text-red-200"
 								/>
 							</div>
@@ -950,44 +996,50 @@ function WorkbenchContent() {
 
 					{/* Markdown Sync Knobs */}
 					<div className="space-y-3 pt-3 border-t border-neutral-800/60 text-xs">
-						<h4 className="font-semibold text-neutral-300">Markdown Export Controls</h4>
+						<h4 className="font-semibold text-neutral-300">
+							Markdown Export Controls
+						</h4>
 						<div className="flex items-center justify-between">
 							<span>Export Enabled</span>
 							<IonToggle
 								checked={markdownEnabled}
-								onIonChange={(e) => setMarkdownEnabled(e.detail.checked)}
+								onIonChange={e => setMarkdownEnabled(e.detail.checked)}
 							/>
 						</div>
 						<div className="flex items-center justify-between">
 							<span>Directory Needs Reconnect</span>
 							<IonToggle
 								checked={markdownNeedsReconnect}
-								onIonChange={(e) => setMarkdownNeedsReconnect(e.detail.checked)}
+								onIonChange={e => setMarkdownNeedsReconnect(e.detail.checked)}
 							/>
 						</div>
 						<div className="flex items-center justify-between">
 							<span>Background Syncing</span>
 							<IonToggle
 								checked={markdownIsSyncing}
-								onIonChange={(e) => setMarkdownIsSyncing(e.detail.checked)}
+								onIonChange={e => setMarkdownIsSyncing(e.detail.checked)}
 							/>
 						</div>
 
 						<div>
-							<span className="block mb-1 text-neutral-400">Full Sync Phase</span>
+							<span className="block mb-1 text-neutral-400">
+								Full Sync Phase
+							</span>
 							<IonSelect
 								id="md-phase-select"
 								interface="popover"
 								value={markdownFullSyncPhase}
-								onIonChange={(e) =>
+								onIonChange={e =>
 									setMarkdownFullSyncPhase(
-										e.detail.value as 'idle' | 'in-progress' | 'complete'
+										e.detail.value as 'idle' | 'in-progress' | 'complete',
 									)
 								}
 								className="w-full rounded border border-neutral-700 bg-neutral-800 px-2 py-1 text-xs text-neutral-200"
 							>
 								<IonSelectOption value="idle">Idle</IonSelectOption>
-								<IonSelectOption value="in-progress">In-Progress</IonSelectOption>
+								<IonSelectOption value="in-progress">
+									In-Progress
+								</IonSelectOption>
 								<IonSelectOption value="complete">Complete</IonSelectOption>
 							</IonSelect>
 						</div>
@@ -1004,7 +1056,9 @@ function WorkbenchContent() {
 									min={0}
 									max={markdownTotalFiles}
 									value={markdownCompletedFiles}
-									onIonChange={(e) => setMarkdownCompletedFiles(e.detail.value as number)}
+									onIonChange={e =>
+										setMarkdownCompletedFiles(e.detail.value as number)
+									}
 								/>
 							</div>
 						)}
@@ -1013,18 +1067,24 @@ function WorkbenchContent() {
 							<span>Simulate Error</span>
 							<IonToggle
 								checked={markdownHasError}
-								onIonChange={(e) => setMarkdownHasError(e.detail.checked)}
+								onIonChange={e => setMarkdownHasError(e.detail.checked)}
 							/>
 						</div>
 
 						{markdownHasError && (
 							<div>
-								<span className="block mb-1 text-neutral-400">Error Message</span>
-								<div className="text-xs text-red-400 mb-1.5 font-mono">{markdownErrorMessage}</div>
+								<span className="block mb-1 text-neutral-400">
+									Error Message
+								</span>
+								<div className="text-xs text-red-400 mb-1.5 font-mono">
+									{markdownErrorMessage}
+								</div>
 								<IonInput
 									type="text"
 									value={markdownErrorMessage}
-									onIonInput={(e) => setMarkdownErrorMessage((e.detail.value as string) || '')}
+									onIonInput={e =>
+										setMarkdownErrorMessage((e.detail.value as string) || '')
+									}
 									className="w-full rounded border border-red-900/50 bg-neutral-900 px-2 py-1 text-xs text-red-200"
 								/>
 							</div>
@@ -1039,7 +1099,9 @@ function WorkbenchContent() {
 									setMarkdownFullSyncPhase('in-progress')
 									setMarkdownCompletedFiles(1)
 								}}
-								disabled={simulatedExportStatus.fullSync?.phase === 'in-progress'}
+								disabled={
+									simulatedExportStatus.fullSync?.phase === 'in-progress'
+								}
 							>
 								Trigger Full Sync
 							</IonButton>
@@ -1066,8 +1128,15 @@ function WorkbenchContent() {
 			{activeComponent === 'sync-icon' && (
 				<div className="space-y-4 pt-1 text-xs">
 					<div className="flex items-center justify-between">
-						<h4 className="font-semibold text-neutral-300">Simulation Triggers</h4>
-						<IonBadge color="primary" className="text-[10px]">Triggers</IonBadge>
+						<h4 className="font-semibold text-neutral-300">
+							Simulation Triggers
+						</h4>
+						<IonBadge
+							color="primary"
+							className="text-[10px]"
+						>
+							Triggers
+						</IonBadge>
 					</div>
 					<div className="grid grid-cols-2 gap-2">
 						<IonButton
@@ -1099,8 +1168,12 @@ function WorkbenchContent() {
 						</IonButton>
 						<IonButton
 							size="small"
-							fill={simulatedSyncState.phase === 'pushing' ? 'solid' : 'outline'}
-							color={simulatedSyncState.phase === 'pushing' ? 'danger' : 'medium'}
+							fill={
+								simulatedSyncState.phase === 'pushing' ? 'solid' : 'outline'
+							}
+							color={
+								simulatedSyncState.phase === 'pushing' ? 'danger' : 'medium'
+							}
 							className="text-xs h-8"
 							onClick={() => {
 								if (simulatedSyncState.phase === 'pushing') {
@@ -1112,7 +1185,9 @@ function WorkbenchContent() {
 								}
 							}}
 						>
-							{simulatedSyncState.phase === 'pushing' ? '⏹ Stop' : '▶ Continuous'}
+							{simulatedSyncState.phase === 'pushing'
+								? '⏹ Stop'
+								: '▶ Continuous'}
 						</IonButton>
 					</div>
 
@@ -1120,41 +1195,61 @@ function WorkbenchContent() {
 					<div className="rounded-lg bg-neutral-800/50 p-2.5 border border-neutral-700/50 font-mono space-y-1.5">
 						<div className="flex justify-between items-center text-[11px]">
 							<span className="text-neutral-400">Phase:</span>
-							<span className="font-semibold text-sky-400 capitalize">{momentumTelemetry.phase}</span>
+							<span className="font-semibold text-sky-400 capitalize">
+								{momentumTelemetry.phase}
+							</span>
 						</div>
 						<div className="flex justify-between items-center text-[11px]">
 							<span className="text-neutral-400">Velocity:</span>
-							<span className="font-semibold text-neutral-200">{momentumTelemetry.velocity}°/s</span>
+							<span className="font-semibold text-neutral-200">
+								{momentumTelemetry.velocity}°/s
+							</span>
 						</div>
 						<div className="flex justify-between items-center text-[11px]">
 							<span className="text-neutral-400">Angle:</span>
-							<span className="font-semibold text-neutral-200">{momentumTelemetry.angle}°</span>
+							<span className="font-semibold text-neutral-200">
+								{momentumTelemetry.angle}°
+							</span>
 						</div>
 						<div className="flex justify-between items-center text-[11px]">
 							<span className="text-neutral-400">Active State:</span>
-							<span className={`font-semibold ${momentumTelemetry.isSyncing ? 'text-sky-400' : 'text-neutral-500'}`}>
-								{momentumTelemetry.isSyncing ? 'TRANSMITTING' : momentumTelemetry.isCoasting ? 'COASTING' : 'AT REST'}
+							<span
+								className={`font-semibold ${momentumTelemetry.isSyncing ? 'text-sky-400' : 'text-neutral-500'}`}
+							>
+								{momentumTelemetry.isSyncing
+									? 'TRANSMITTING'
+									: momentumTelemetry.isCoasting
+										? 'COASTING'
+										: 'AT REST'}
 							</span>
 						</div>
 					</div>
 
 					<div className="pt-2 border-t border-neutral-800/60 space-y-3">
 						<div className="flex items-center justify-between">
-							<h4 className="font-semibold text-neutral-300">Sync Flywheel & Physics</h4>
-							<IonBadge color="primary" className="text-[10px]">Controls</IonBadge>
+							<h4 className="font-semibold text-neutral-300">
+								Sync Flywheel & Physics
+							</h4>
+							<IonBadge
+								color="primary"
+								className="text-[10px]"
+							>
+								Controls
+							</IonBadge>
 						</div>
 						<div className="flex items-center justify-between">
 							<span>Enable Momentum Physics</span>
 							<IonToggle
 								checked={momentumEnabled}
-								onIonChange={(event) => setMomentumEnabled(event.detail.checked)}
+								onIonChange={event => setMomentumEnabled(event.detail.checked)}
 							/>
 						</div>
 						<div>
 							<div className="flex justify-between text-neutral-400">
 								<span>Max Velocity (Top Speed)</span>
 								<span>
-									{Math.round(momentumMaxVelocity / 6)} RPM ({momentumMaxVelocity}°/s)
+									{Math.round(momentumMaxVelocity / 6)} RPM (
+									{momentumMaxVelocity}°/s)
 								</span>
 							</div>
 							<IonRange
@@ -1162,7 +1257,7 @@ function WorkbenchContent() {
 								max={1080}
 								step={60}
 								value={momentumMaxVelocity}
-								onIonChange={(event) =>
+								onIonChange={event =>
 									setMomentumMaxVelocity(event.detail.value as number)
 								}
 							/>
@@ -1177,7 +1272,7 @@ function WorkbenchContent() {
 								max={2000}
 								step={100}
 								value={momentumAcceleration}
-								onIonChange={(event) =>
+								onIonChange={event =>
 									setMomentumAcceleration(event.detail.value as number)
 								}
 							/>
@@ -1192,7 +1287,7 @@ function WorkbenchContent() {
 								max={5.0}
 								step={0.2}
 								value={momentumFriction}
-								onIonChange={(event) =>
+								onIonChange={event =>
 									setMomentumFriction(event.detail.value as number)
 								}
 							/>
@@ -1207,7 +1302,7 @@ function WorkbenchContent() {
 								max={1500}
 								step={50}
 								value={momentumMinImpulseDuration}
-								onIonChange={(event) =>
+								onIonChange={event =>
 									setMomentumMinImpulseDuration(event.detail.value as number)
 								}
 							/>
@@ -1220,8 +1315,15 @@ function WorkbenchContent() {
 			{activeComponent === 'settings-icon' && (
 				<div className="space-y-4 pt-1 text-xs">
 					<div className="flex items-center justify-between">
-						<h4 className="font-semibold text-neutral-300">Simulation Triggers</h4>
-						<IonBadge color="primary" className="text-[10px]">Triggers</IonBadge>
+						<h4 className="font-semibold text-neutral-300">
+							Simulation Triggers
+						</h4>
+						<IonBadge
+							color="primary"
+							className="text-[10px]"
+						>
+							Triggers
+						</IonBadge>
 					</div>
 					<div className="grid grid-cols-2 gap-2">
 						<IonButton
@@ -1266,34 +1368,55 @@ function WorkbenchContent() {
 					<div className="rounded-lg bg-neutral-800/50 p-2.5 border border-neutral-700/50 font-mono space-y-1.5">
 						<div className="flex justify-between items-center text-[11px]">
 							<span className="text-neutral-400">Phase:</span>
-							<span className="font-semibold text-violet-400 capitalize">{settingsTelemetry.phase}</span>
+							<span className="font-semibold text-violet-400 capitalize">
+								{settingsTelemetry.phase}
+							</span>
 						</div>
 						<div className="flex justify-between items-center text-[11px]">
 							<span className="text-neutral-400">Velocity:</span>
-							<span className="font-semibold text-neutral-200">{settingsTelemetry.velocity}°/s</span>
+							<span className="font-semibold text-neutral-200">
+								{settingsTelemetry.velocity}°/s
+							</span>
 						</div>
 						<div className="flex justify-between items-center text-[11px]">
 							<span className="text-neutral-400">Angle:</span>
-							<span className="font-semibold text-neutral-200">{settingsTelemetry.angle}°</span>
+							<span className="font-semibold text-neutral-200">
+								{settingsTelemetry.angle}°
+							</span>
 						</div>
 						<div className="flex justify-between items-center text-[11px]">
 							<span className="text-neutral-400">Active State:</span>
-							<span className={`font-semibold ${settingsTelemetry.isSyncing ? 'text-violet-400' : 'text-neutral-500'}`}>
-								{settingsTelemetry.isSyncing ? 'MOTOR DRIVEN' : settingsTelemetry.isCoasting ? 'COASTING' : 'AT REST'}
+							<span
+								className={`font-semibold ${settingsTelemetry.isSyncing ? 'text-violet-400' : 'text-neutral-500'}`}
+							>
+								{settingsTelemetry.isSyncing
+									? 'MOTOR DRIVEN'
+									: settingsTelemetry.isCoasting
+										? 'COASTING'
+										: 'AT REST'}
 							</span>
 						</div>
 					</div>
 
 					<div className="pt-2 border-t border-neutral-800/60 space-y-3">
 						<div className="flex items-center justify-between">
-							<h4 className="font-semibold text-neutral-300">Settings Flywheel & Physics</h4>
-							<IonBadge color="primary" className="text-[10px]">Controls</IonBadge>
+							<h4 className="font-semibold text-neutral-300">
+								Settings Flywheel & Physics
+							</h4>
+							<IonBadge
+								color="primary"
+								className="text-[10px]"
+							>
+								Controls
+							</IonBadge>
 						</div>
 						<div className="flex items-center justify-between">
 							<span>Enable Momentum Physics</span>
 							<IonToggle
 								checked={settingsPhysicsEnabled}
-								onIonChange={(event) => setSettingsPhysicsEnabled(event.detail.checked)}
+								onIonChange={event =>
+									setSettingsPhysicsEnabled(event.detail.checked)
+								}
 							/>
 						</div>
 						<div>
@@ -1306,7 +1429,7 @@ function WorkbenchContent() {
 								max={120}
 								step={15}
 								value={settingsStepIncrement}
-								onIonChange={(event) =>
+								onIonChange={event =>
 									setSettingsStepIncrement(event.detail.value as number)
 								}
 							/>
@@ -1321,7 +1444,7 @@ function WorkbenchContent() {
 								max={600}
 								step={25}
 								value={settingsStepDuration}
-								onIonChange={(event) =>
+								onIonChange={event =>
 									setSettingsStepDuration(event.detail.value as number)
 								}
 							/>
@@ -1336,7 +1459,7 @@ function WorkbenchContent() {
 								max={2000}
 								step={100}
 								value={settingsHoldDuration}
-								onIonChange={(event) =>
+								onIonChange={event =>
 									setSettingsHoldDuration(event.detail.value as number)
 								}
 							/>
@@ -1349,14 +1472,21 @@ function WorkbenchContent() {
 			{activeComponent === 'help-icon' && (
 				<div className="space-y-4 pt-1 text-xs">
 					<div className="flex items-center justify-between">
-						<h4 className="font-semibold text-neutral-300">Popover Trigger State</h4>
-						<IonBadge color="secondary" className="text-[10px]">Active Loop</IonBadge>
+						<h4 className="font-semibold text-neutral-300">
+							Popover Trigger State
+						</h4>
+						<IonBadge
+							color="secondary"
+							className="text-[10px]"
+						>
+							Active Loop
+						</IonBadge>
 					</div>
 					<div className="flex items-center justify-between">
 						<span>Help Popover Open</span>
 						<IonToggle
 							checked={helpPopoverOpen}
-							onIonChange={(event) => setHelpPopoverOpen(event.detail.checked)}
+							onIonChange={event => setHelpPopoverOpen(event.detail.checked)}
 						/>
 					</div>
 
@@ -1370,7 +1500,9 @@ function WorkbenchContent() {
 						<div className="flex justify-between items-center text-[11px]">
 							<span className="text-neutral-400">Motion Mode:</span>
 							<span className="font-semibold text-neutral-200">
-								{helpPopoverOpen ? 'Tilt (-14°..+14°) + Hover + Aura' : 'Stationary'}
+								{helpPopoverOpen
+									? 'Tilt (-14°..+14°) + Hover + Aura'
+									: 'Stationary'}
 							</span>
 						</div>
 					</div>
@@ -1378,14 +1510,19 @@ function WorkbenchContent() {
 					<div className="pt-2 border-t border-neutral-800/60 space-y-3">
 						<div className="flex items-center justify-between">
 							<h4 className="font-semibold text-neutral-300">Display Size</h4>
-							<IonBadge color="primary" className="text-[10px]">Controls</IonBadge>
+							<IonBadge
+								color="primary"
+								className="text-[10px]"
+							>
+								Controls
+							</IonBadge>
 						</div>
 						<div className="flex items-center justify-between">
 							<span>Icon Dimension</span>
 							<IonSelect
 								value={helpIconSize}
 								interface="popover"
-								onIonChange={(e) => setHelpIconSize(e.detail.value)}
+								onIonChange={e => setHelpIconSize(e.detail.value)}
 							>
 								<IonSelectOption value="sm">Small (16px)</IonSelectOption>
 								<IonSelectOption value="md">Medium (20px)</IonSelectOption>
@@ -1401,7 +1538,9 @@ function WorkbenchContent() {
 			{/* Starship & Trajectory Knobs */}
 			{activeComponent === 'starship-trajectory' && (
 				<div className="space-y-4 pt-1 text-xs">
-					<h4 className="font-semibold text-neutral-300">Starship Flight Controls</h4>
+					<h4 className="font-semibold text-neutral-300">
+						Starship Flight Controls
+					</h4>
 					<div>
 						<div className="flex justify-between text-neutral-400">
 							<span>Points / Distance</span>
@@ -1411,7 +1550,7 @@ function WorkbenchContent() {
 							min={0}
 							max={300}
 							value={starshipPosition}
-							onIonChange={(e) => setStarshipPosition(e.detail.value as number)}
+							onIonChange={e => setStarshipPosition(e.detail.value as number)}
 						/>
 					</div>
 
@@ -1424,7 +1563,7 @@ function WorkbenchContent() {
 							min={0}
 							max={360}
 							value={starshipRotation}
-							onIonChange={(e) => setStarshipRotation(e.detail.value as number)}
+							onIonChange={e => setStarshipRotation(e.detail.value as number)}
 						/>
 					</div>
 
@@ -1445,7 +1584,9 @@ function WorkbenchContent() {
 			{/* Pulse Graph Knobs */}
 			{activeComponent === 'pulse-graph' && (
 				<div className="space-y-4 pt-1 text-xs">
-					<h4 className="font-semibold text-neutral-300">Pulse Activity Controls</h4>
+					<h4 className="font-semibold text-neutral-300">
+						Pulse Activity Controls
+					</h4>
 					<div>
 						<div className="flex justify-between text-neutral-400">
 							<span>Activity Pattern Preset</span>
@@ -1459,7 +1600,7 @@ function WorkbenchContent() {
 									{ id: 'sporadic', label: 'Alternate Days' },
 									{ id: 'empty', label: 'Empty' },
 								] as const
-							).map((p) => (
+							).map(p => (
 								<IonChip
 									key={p.id}
 									onClick={() => setPulsePreset(p.id)}
@@ -1493,7 +1634,7 @@ function WorkbenchContent() {
 							min={1}
 							max={21}
 							value={pulseStarPoints}
-							onIonChange={(e) => setPulseStarPoints(e.detail.value as number)}
+							onIonChange={e => setPulseStarPoints(e.detail.value as number)}
 						/>
 					</div>
 				</div>
@@ -1502,7 +1643,9 @@ function WorkbenchContent() {
 			{/* Mood Player Knobs */}
 			{activeComponent === 'mood-player' && (
 				<div className="space-y-4 pt-1 text-xs">
-					<h4 className="font-semibold text-neutral-300">Soundtrack Stream Mode</h4>
+					<h4 className="font-semibold text-neutral-300">
+						Soundtrack Stream Mode
+					</h4>
 					<div className="flex items-center justify-between">
 						<span>Active Channel</span>
 						<IonButton
@@ -1511,13 +1654,24 @@ function WorkbenchContent() {
 							color={mode === 'hype' ? 'danger' : 'primary'}
 							onClick={() => setMode(mode === 'chill' ? 'hype' : 'chill')}
 						>
-							{mode === 'chill' ? '🌌 CHILL (Melodysheep)' : '⚡ HYPE (Karl Casey)'}
+							{mode === 'chill'
+								? '🌌 CHILL (Melodysheep)'
+								: '⚡ HYPE (Karl Casey)'}
 						</IonButton>
 					</div>
 					<div className="text-[11px] text-neutral-400 space-y-1">
-						<p>• Press <kbd className="font-mono text-neutral-200">Z</kbd> for Chill Mode</p>
-						<p>• Press <kbd className="font-mono text-neutral-200">X</kbd> for Hype Mode</p>
-						<p>• Press <kbd className="font-mono text-neutral-200">Space</kbd> to Play / Pause</p>
+						<p>
+							• Press <kbd className="font-mono text-neutral-200">Z</kbd> for
+							Chill Mode
+						</p>
+						<p>
+							• Press <kbd className="font-mono text-neutral-200">X</kbd> for
+							Hype Mode
+						</p>
+						<p>
+							• Press <kbd className="font-mono text-neutral-200">Space</kbd> to
+							Play / Pause
+						</p>
 					</div>
 				</div>
 			)}
@@ -1525,21 +1679,27 @@ function WorkbenchContent() {
 			{/* Duplicate Detector Knobs */}
 			{activeComponent === 'duplicate-detector' && (
 				<div className="space-y-4 rounded-lg border border-neutral-800 bg-neutral-950/60 p-3 text-xs">
-					<h4 className="font-semibold text-neutral-300">Duplicate Simulator Controls</h4>
+					<h4 className="font-semibold text-neutral-300">
+						Duplicate Simulator Controls
+					</h4>
 					<div>
-						<IonLabel className="text-neutral-400">Candidate Todo Title</IonLabel>
+						<IonLabel className="text-neutral-400">
+							Candidate Todo Title
+						</IonLabel>
 						<IonInput
 							className="mt-1 border border-neutral-800 rounded bg-neutral-900 px-2 text-white"
 							value={duplicateSimulatedTitle}
-							onIonInput={(e) => setDuplicateSimulatedTitle(e.detail.value ?? '')}
+							onIonInput={e => setDuplicateSimulatedTitle(e.detail.value ?? '')}
 							placeholder="Type todo title..."
 						/>
 					</div>
 					<div className="flex items-center justify-between">
-						<span className="text-neutral-400">Creation Intercept Prevention</span>
+						<span className="text-neutral-400">
+							Creation Intercept Prevention
+						</span>
 						<IonToggle
 							checked={duplicatePreventionActive}
-							onIonChange={(e) => setDuplicatePreventionActive(e.detail.checked)}
+							onIonChange={e => setDuplicatePreventionActive(e.detail.checked)}
 						/>
 					</div>
 					<div className="text-[11px] text-neutral-400 space-y-1">
@@ -1552,20 +1712,32 @@ function WorkbenchContent() {
 			{/* Star Roles Knobs */}
 			{activeComponent === 'star-roles' && (
 				<div className="space-y-4 pt-1 text-xs">
-					<h4 className="font-semibold text-neutral-300">Star Role Configuration</h4>
+					<h4 className="font-semibold text-neutral-300">
+						Star Role Configuration
+					</h4>
 					<div>
 						<span className="block mb-1 text-neutral-400">Role Icon</span>
 						<IonSelect
 							interface="popover"
 							value={selectedIcon}
-							onIonChange={(e) => setSelectedIcon(e.detail.value)}
+							onIonChange={e => setSelectedIcon(e.detail.value)}
 							className="w-full rounded border border-neutral-700 bg-neutral-800 px-2 py-1 text-xs text-neutral-200"
 						>
-							<IonSelectOption value="starSharp">Star (Captain)</IonSelectOption>
-							<IonSelectOption value="planetSharp">Planet (Navigator)</IonSelectOption>
-							<IonSelectOption value="rocketSharp">Rocket (Pilot)</IonSelectOption>
-							<IonSelectOption value="flashSharp">Energy (Engineer)</IonSelectOption>
-							<IonSelectOption value="sparklesSharp">Sparkles (Botanist)</IonSelectOption>
+							<IonSelectOption value="starSharp">
+								Star (Captain)
+							</IonSelectOption>
+							<IonSelectOption value="planetSharp">
+								Planet (Navigator)
+							</IonSelectOption>
+							<IonSelectOption value="rocketSharp">
+								Rocket (Pilot)
+							</IonSelectOption>
+							<IonSelectOption value="flashSharp">
+								Energy (Engineer)
+							</IonSelectOption>
+							<IonSelectOption value="sparklesSharp">
+								Sparkles (Botanist)
+							</IonSelectOption>
 						</IonSelect>
 					</div>
 					<div>
@@ -1573,15 +1745,21 @@ function WorkbenchContent() {
 						<IonSelect
 							interface="popover"
 							value={selectedColor}
-							onIonChange={(e) => setSelectedColor(e.detail.value)}
+							onIonChange={e => setSelectedColor(e.detail.value)}
 							className="w-full rounded border border-neutral-700 bg-neutral-800 px-2 py-1 text-xs text-neutral-200"
 						>
 							<IonSelectOption value="#f59e0b">Amber (#f59e0b)</IonSelectOption>
 							<IonSelectOption value="#3b82f6">Blue (#3b82f6)</IonSelectOption>
 							<IonSelectOption value="#ec4899">Pink (#ec4899)</IonSelectOption>
-							<IonSelectOption value="#eab308">Yellow (#eab308)</IonSelectOption>
-							<IonSelectOption value="#10b981">Emerald (#10b981)</IonSelectOption>
-							<IonSelectOption value="#a855f7">Purple (#a855f7)</IonSelectOption>
+							<IonSelectOption value="#eab308">
+								Yellow (#eab308)
+							</IonSelectOption>
+							<IonSelectOption value="#10b981">
+								Emerald (#10b981)
+							</IonSelectOption>
+							<IonSelectOption value="#a855f7">
+								Purple (#a855f7)
+							</IonSelectOption>
 						</IonSelect>
 					</div>
 				</div>
@@ -1592,7 +1770,8 @@ function WorkbenchContent() {
 				<div className="space-y-3 pt-1 text-xs">
 					<h4 className="font-semibold text-neutral-300">Star Points Widget</h4>
 					<p className="text-neutral-400">
-						Inspects the live header score counter tracking completed achievements.
+						Inspects the live header score counter tracking completed
+						achievements.
 					</p>
 				</div>
 			)}
@@ -1610,74 +1789,47 @@ function WorkbenchContent() {
 				hideActions
 			/>
 
-				<IonContent
-					className="text-neutral-100"
+			<IonContent
+				className="text-neutral-100"
+				style={{
+					'--background':
+						'#09090b radial-gradient(circle, rgba(255, 255, 255, 0.14) 1px, transparent 1px) 0 0 / 22px 22px',
+				}}
+			>
+				{/* Description */}
+				<div className="px-4 py-2 md:px-6 md:py-2.5 border-b border-neutral-800/60 bg-neutral-950/70 backdrop-blur-sm">
+					<p className="text-xs text-neutral-400 max-w-2xl">
+						{COMPONENT_DESCRIPTIONS[activeComponent]}
+					</p>
+				</div>
+
+				{/* Canvas Area: Edge-to-edge dot-grid taking up the whole content */}
+				<div
+					data-testid="workbench-canvas"
+					className="w-full min-h-[calc(100%-48px)] flex-1 flex flex-col items-center justify-start p-4 md:p-8 select-none pt-8 md:pt-12 pb-44"
 					style={{
-						'--background':
-							'#09090b radial-gradient(circle, rgba(255, 255, 255, 0.14) 1px, transparent 1px) 0 0 / 22px 22px',
+						backgroundColor: 'transparent',
+						backgroundImage:
+							'radial-gradient(circle, rgba(255, 255, 255, 0.14) 1px, transparent 1px)',
+						backgroundSize: '22px 22px',
 					}}
 				>
-					{/* Description */}
-					<div className="px-4 py-2 md:px-6 md:py-2.5 border-b border-neutral-800/60 bg-neutral-950/70 backdrop-blur-sm">
-						<p className="text-xs text-neutral-400 max-w-2xl">
-							{COMPONENT_DESCRIPTIONS[activeComponent]}
-						</p>
-					</div>
-
-					{/* Canvas Area: Edge-to-edge dot-grid taking up the whole content */}
-					<div
-						data-testid="workbench-canvas"
-						className="w-full min-h-[calc(100%-48px)] flex-1 flex flex-col items-center justify-start p-4 md:p-8 select-none pt-8 md:pt-12 pb-44"
-						style={{
-							backgroundColor: 'transparent',
-							backgroundImage:
-								'radial-gradient(circle, rgba(255, 255, 255, 0.14) 1px, transparent 1px)',
-							backgroundSize: '22px 22px',
-						}}
-					>
-							{/* Component on Canvas (top-aligned for expanded sheet visibility) */}
-							<div className="w-full flex items-center justify-center">
-								{activeComponent === 'sync-status' && (
-									<div className="flex flex-col items-center gap-6 max-w-md w-full">
-										{/* Interactive Popover Header Trigger Bar */}
-										<div className="w-full rounded-xl border border-neutral-800/80 bg-neutral-900/90 p-3.5 shadow-2xl backdrop-blur-md">
-											<div className="flex items-center justify-between">
-												<div className="flex items-center gap-2">
-													<StarPoints />
-													<span className="font-display [font-palette:--redshift] text-xl font-bold">
-														StarFocus
-													</span>
-												</div>
-												<div className="flex items-center gap-2">
-													<SyncStatus
-														id="workbench-sync-status-btn"
-														syncState={simulatedSyncState}
-														exportStatus={simulatedExportStatus}
-														user={simulatedUser}
-														enableMomentum={momentumEnabled}
-														maxVelocity={momentumMaxVelocity}
-														accelerationRate={momentumAcceleration}
-														frictionCoefficient={momentumFriction}
-														minimumImpulseDuration={momentumMinImpulseDuration}
-														onRunFullSync={() => {
-															setMarkdownFullSyncPhase('in-progress')
-															setMarkdownCompletedFiles(1)
-														}}
-														onReconnect={() => {
-															setMarkdownNeedsReconnect(false)
-															setMarkdownHasError(false)
-														}}
-														onLogin={() => setCloudLoggedIn(true)}
-														onOpenSettings={() => setMarkdownEnabled(true)}
-													/>
-												</div>
-											</div>
+					{/* Component on Canvas (top-aligned for expanded sheet visibility) */}
+					<div className="w-full flex items-center justify-center">
+						{activeComponent === 'sync-status' && (
+							<div className="flex flex-col items-center gap-6 max-w-md w-full">
+								{/* Interactive Popover Header Trigger Bar */}
+								<div className="w-full rounded-xl border border-neutral-800/80 bg-neutral-900/90 p-3.5 shadow-2xl backdrop-blur-md">
+									<div className="flex items-center justify-between">
+										<div className="flex items-center gap-2">
+											<StarPoints />
+											<span className="font-display [font-palette:--redshift] text-xl font-bold">
+												StarFocus
+											</span>
 										</div>
-
-										{/* Inline Direct Inspection View */}
-										<div className="w-full overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950/95 shadow-2xl">
+										<div className="flex items-center gap-2">
 											<SyncStatus
-												inline={true}
+												id="workbench-sync-status-btn"
 												syncState={simulatedSyncState}
 												exportStatus={simulatedExportStatus}
 												user={simulatedUser}
@@ -1699,451 +1851,515 @@ function WorkbenchContent() {
 											/>
 										</div>
 									</div>
-								)}
+								</div>
 
-								{activeComponent === 'sync-icon' && (
-									<div className="flex items-center justify-center py-4 px-4">
-										<MomentumSyncIcon
-											id="workbench-sync-status-btn"
-											size={72}
-											isSyncing={
-												simulatedSyncState.phase === 'pushing' ||
-												simulatedSyncState.phase === 'pulling' ||
-												markdownIsSyncing ||
-												markdownFullSyncPhase === 'in-progress'
-											}
-											enablePhysics={momentumEnabled}
-											maxVelocity={momentumMaxVelocity}
-											accelerationRate={momentumAcceleration}
-											frictionCoefficient={momentumFriction}
-											minimumImpulseDuration={momentumMinImpulseDuration}
-											onTelemetryChange={setMomentumTelemetry}
+								{/* Inline Direct Inspection View */}
+								<div className="w-full overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950/95 shadow-2xl">
+									<SyncStatus
+										inline={true}
+										syncState={simulatedSyncState}
+										exportStatus={simulatedExportStatus}
+										user={simulatedUser}
+										enableMomentum={momentumEnabled}
+										maxVelocity={momentumMaxVelocity}
+										accelerationRate={momentumAcceleration}
+										frictionCoefficient={momentumFriction}
+										minimumImpulseDuration={momentumMinImpulseDuration}
+										onRunFullSync={() => {
+											setMarkdownFullSyncPhase('in-progress')
+											setMarkdownCompletedFiles(1)
+										}}
+										onReconnect={() => {
+											setMarkdownNeedsReconnect(false)
+											setMarkdownHasError(false)
+										}}
+										onLogin={() => setCloudLoggedIn(true)}
+										onOpenSettings={() => setMarkdownEnabled(true)}
+									/>
+								</div>
+							</div>
+						)}
+
+						{activeComponent === 'sync-icon' && (
+							<div className="flex items-center justify-center py-4 px-4">
+								<MomentumSyncIcon
+									id="workbench-sync-status-btn"
+									size={72}
+									isSyncing={
+										simulatedSyncState.phase === 'pushing' ||
+										simulatedSyncState.phase === 'pulling' ||
+										markdownIsSyncing ||
+										markdownFullSyncPhase === 'in-progress'
+									}
+									enablePhysics={momentumEnabled}
+									maxVelocity={momentumMaxVelocity}
+									accelerationRate={momentumAcceleration}
+									frictionCoefficient={momentumFriction}
+									minimumImpulseDuration={momentumMinImpulseDuration}
+									onTelemetryChange={setMomentumTelemetry}
+								/>
+							</div>
+						)}
+
+						{activeComponent === 'settings-icon' && (
+							<div className="flex items-center justify-center py-4 px-4">
+								<MomentumSettingsIcon
+									id="workbench-settings-btn"
+									size={72}
+									isOpen={settingsMenuOpen}
+									enablePhysics={settingsPhysicsEnabled}
+									stepIncrement={settingsStepIncrement}
+									stepDuration={settingsStepDuration}
+									holdDuration={settingsHoldDuration}
+									onTelemetryChange={setSettingsTelemetry}
+								/>
+							</div>
+						)}
+
+						{activeComponent === 'help-icon' && (
+							<div className="flex items-center justify-center py-4 px-4">
+								<HelpIcon
+									id="workbench-help-btn"
+									size={
+										helpIconSize === 'sm'
+											? 16
+											: helpIconSize === 'md'
+												? 20
+												: helpIconSize === 'lg'
+													? 32
+													: helpIconSize === 'xl'
+														? 48
+														: 72
+									}
+									isOpen={helpPopoverOpen}
+								/>
+							</div>
+						)}
+
+						{activeComponent === 'cloud-sync' && (
+							<div className="w-full max-w-md space-y-4">
+								<div className="flex items-center justify-between rounded-xl border border-neutral-800 bg-neutral-900/90 p-4 shadow-xl">
+									<span className="text-sm font-medium text-neutral-300">
+										Status Indicator
+									</span>
+									<div className="rounded-lg border border-neutral-700 bg-neutral-800 p-2 text-2xl">
+										<CloudSyncStatusBadge
+											user={simulatedUser}
+											syncState={simulatedSyncState}
 										/>
 									</div>
-								)}
-
-								{activeComponent === 'settings-icon' && (
-									<div className="flex items-center justify-center py-4 px-4">
-										<MomentumSettingsIcon
-											id="workbench-settings-btn"
-											size={72}
-											isOpen={settingsMenuOpen}
-											enablePhysics={settingsPhysicsEnabled}
-											stepIncrement={settingsStepIncrement}
-											stepDuration={settingsStepDuration}
-											holdDuration={settingsHoldDuration}
-											onTelemetryChange={setSettingsTelemetry}
-										/>
-									</div>
-								)}
-
-								{activeComponent === 'help-icon' && (
-									<div className="flex items-center justify-center py-4 px-4">
-										<HelpIcon
-											id="workbench-help-btn"
-											size={
-												helpIconSize === 'sm'
-													? 16
-													: helpIconSize === 'md'
-														? 20
-														: helpIconSize === 'lg'
-															? 32
-															: helpIconSize === 'xl'
-																? 48
-																: 72
-											}
-											isOpen={helpPopoverOpen}
-										/>
-									</div>
-								)}
-
-								{activeComponent === 'cloud-sync' && (
-									<div className="w-full max-w-md space-y-4">
-										<div className="flex items-center justify-between rounded-xl border border-neutral-800 bg-neutral-900/90 p-4 shadow-xl">
-											<span className="text-sm font-medium text-neutral-300">
-												Status Indicator
-											</span>
-											<div className="rounded-lg border border-neutral-700 bg-neutral-800 p-2 text-2xl">
-												<CloudSyncStatusBadge
-													user={simulatedUser}
-													syncState={simulatedSyncState}
-												/>
-											</div>
+								</div>
+								<div className="rounded-xl border border-neutral-800 bg-neutral-950 p-3 shadow-2xl">
+									{!simulatedUser ? (
+										<div className="p-4 text-center text-neutral-400">
+											<p>Not signed in to Dexie Cloud</p>
 										</div>
-										<div className="rounded-xl border border-neutral-800 bg-neutral-950 p-3 shadow-2xl">
-											{!simulatedUser ? (
-												<div className="p-4 text-center text-neutral-400">
-													<p>Not signed in to Dexie Cloud</p>
-												</div>
-											) : (
-												<>
-													<IonHeader>
-														<IonToolbar>
-															<IonTitle
-																className="text-base font-semibold"
-																slot="start"
-															>
-																Cloud database sync
-															</IonTitle>
-															<IonButtons slot="end">
-																<IonButton
-																	color="danger"
-																	fill="solid"
-																	onClick={() => setCloudLoggedIn(false)}
-																	size="small"
-																>
-																	Unsync
-																</IonButton>
-															</IonButtons>
-														</IonToolbar>
-													</IonHeader>
-													<IonContent className="text-xs">
-														{simulatedSyncState.error ? (
-															<p className="p-2 text-red-500">
-																Sync error: {simulatedSyncState.error.message}
-															</p>
-														) : (
-															<div className="space-y-2 p-2">
-																<IonInput
-																	label="Email"
-																	labelPlacement="floating"
-																	readonly
-																	value={simulatedUser.email}
-																/>
-																<IonInput
-																	label="License"
-																	labelPlacement="floating"
-																	readonly
-																	value={simulatedSyncState.license}
-																/>
-																<IonInput
-																	label="Status"
-																	labelPlacement="floating"
-																	readonly
-																	value={simulatedSyncState.status}
-																/>
-																<IonInput
-																	label="Phase"
-																	labelPlacement="floating"
-																	readonly
-																	value={simulatedSyncState.phase}
-																/>
-																<IonInput
-																	label="Progress"
-																	labelPlacement="floating"
-																	readonly
-																	value={simulatedSyncState.progress || '-'}
-																/>
-															</div>
-														)}
-													</IonContent>
-												</>
-											)}
-										</div>
-									</div>
-								)}
-
-								{activeComponent === 'markdown-sync' && (
-									<div className="w-full max-w-md space-y-4">
-										<div className="flex items-center justify-between rounded-xl border border-neutral-800 bg-neutral-900/90 p-4 shadow-xl">
-											<span className="text-sm font-medium text-neutral-300">
-												Status Indicator
-											</span>
-											<div className="rounded-lg border border-neutral-700 bg-neutral-800 p-2 text-2xl">
-												<MarkdownSyncStatusBadge exportStatus={simulatedExportStatus} />
-											</div>
-										</div>
-										<div className="rounded-xl border border-neutral-800 bg-neutral-950 p-3 shadow-2xl">
+									) : (
+										<>
 											<IonHeader>
 												<IonToolbar>
 													<IonTitle
 														className="text-base font-semibold"
 														slot="start"
 													>
-														Local markdown sync
+														Cloud database sync
 													</IonTitle>
+													<IonButtons slot="end">
+														<IonButton
+															color="danger"
+															fill="solid"
+															onClick={() => setCloudLoggedIn(false)}
+															size="small"
+														>
+															Unsync
+														</IonButton>
+													</IonButtons>
 												</IonToolbar>
 											</IonHeader>
-											<div className="p-4 space-y-3 text-xs">
-												<p className="text-sm text-neutral-400">
-													{simulatedExportStatus.directoryName}
-												</p>
-												{simulatedExportStatus.needsReconnect ? (
-													<div className="rounded-lg border border-amber-800/40 bg-amber-950/30 p-3">
-														<p className="text-sm font-medium text-amber-400">
-															Folder reconnect needed
-														</p>
-														<p className="mt-1 text-xs text-neutral-400">
-															Permission to access the markdown export folder has expired.
-														</p>
-														<IonButton
-															expand="block"
-															fill="outline"
-															color="warning"
-															size="small"
-															className="mt-3"
-															onClick={() => {
-																setMarkdownNeedsReconnect(false)
-																setMarkdownHasError(false)
-															}}
-														>
-															Reconnect Folder
-														</IonButton>
-													</div>
+											<IonContent className="text-xs">
+												{simulatedSyncState.error ? (
+													<p className="p-2 text-red-500">
+														Sync error: {simulatedSyncState.error.message}
+													</p>
 												) : (
-													<>
-														<p className="text-sm">
-															{simulatedExportStatus.fullSync?.phase === 'in-progress' &&
-															simulatedExportStatus.fullSync.progress
-																? `${simulatedExportStatus.fullSync.progress.completed} of ${simulatedExportStatus.fullSync.progress.total} files synced`
-																: `${simulatedExportStatus.totalFiles ?? 0} files synced`}
-															{simulatedExportStatus.lastSyncAt &&
-																` \u00b7 ${simulatedExportStatus.lastSyncAt.toLocaleTimeString()}`}
-														</p>
-														{simulatedExportStatus.isSyncing &&
-															simulatedExportStatus.fullSync?.phase !== 'in-progress' && (
-																<p className="text-sm text-neutral-400">Syncing...</p>
-															)}
-														{simulatedExportStatus.error && (
-															<p className="text-sm text-red-500">
-																{simulatedExportStatus.error}
-															</p>
-														)}
-														<IonButton
-															expand="block"
-															fill="outline"
-															size="small"
-															className="mt-2"
-															onClick={() => {
-																setMarkdownFullSyncPhase('in-progress')
-																setMarkdownCompletedFiles(1)
-															}}
-															disabled={
-																simulatedExportStatus.needsReconnect ||
-																simulatedExportStatus.fullSync?.phase === 'in-progress'
-															}
-														>
-															<IonIcon icon={syncSharp} slot="start" />
-															Full Sync
-														</IonButton>
-													</>
+													<div className="space-y-2 p-2">
+														<IonInput
+															label="Email"
+															labelPlacement="floating"
+															readonly
+															value={simulatedUser.email}
+														/>
+														<IonInput
+															label="License"
+															labelPlacement="floating"
+															readonly
+															value={simulatedSyncState.license}
+														/>
+														<IonInput
+															label="Status"
+															labelPlacement="floating"
+															readonly
+															value={simulatedSyncState.status}
+														/>
+														<IonInput
+															label="Phase"
+															labelPlacement="floating"
+															readonly
+															value={simulatedSyncState.phase}
+														/>
+														<IonInput
+															label="Progress"
+															labelPlacement="floating"
+															readonly
+															value={simulatedSyncState.progress || '-'}
+														/>
+													</div>
 												)}
-											</div>
-										</div>
-									</div>
-								)}
-
-								{activeComponent === 'star-roles' && (
-									<div className="grid grid-cols-2 sm:grid-cols-4 gap-6 p-6 rounded-2xl border border-neutral-800 bg-neutral-900/60 shadow-xl backdrop-blur-md">
-										<div className="flex flex-col items-center gap-2">
-											<StarRoleIcon
-												starRole={{
-													id: '1',
-													title: selectedRoleTitle,
-													icon: { type: 'ionicon', name: selectedIcon },
-												}}
-												style={{ color: selectedColor, fontSize: '36px' }}
-											/>
-											<span className="text-xs text-neutral-300 font-medium">{selectedRoleTitle}</span>
-										</div>
-
-										<div className="flex flex-col items-center gap-2">
-											<StarRoleIcon
-												starRole={{
-													id: '2',
-													title: 'Planet',
-													icon: { type: 'ionicon', name: 'planetSharp' },
-												}}
-												style={{ color: '#3b82f6', fontSize: '36px' }}
-											/>
-											<span className="text-xs text-neutral-400">Planet</span>
-										</div>
-
-										<div className="flex flex-col items-center gap-2">
-											<StarRoleIcon
-												starRole={{
-													id: '3',
-													title: 'Rocket',
-													icon: { type: 'ionicon', name: 'rocketSharp' },
-												}}
-												style={{ color: '#ec4899', fontSize: '36px' }}
-											/>
-											<span className="text-xs text-neutral-400">Rocket</span>
-										</div>
-
-										<div className="flex flex-col items-center gap-2">
-											<StarRoleIcon
-												starRole={{
-													id: '4',
-													title: 'Energy',
-													icon: { type: 'ionicon', name: 'flashSharp' },
-												}}
-												style={{ color: '#eab308', fontSize: '36px' }}
-											/>
-											<span className="text-xs text-neutral-400">Energy</span>
-										</div>
-									</div>
-								)}
-
-								{activeComponent === 'star-points' && (
-									<div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-neutral-800 bg-neutral-900/80 p-8 shadow-2xl backdrop-blur-md">
-										<span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-											Progression Score
-										</span>
-										<div className="transform scale-150 py-4">
-											<StarPoints />
-										</div>
-										<span className="text-xs text-neutral-500">
-											Live header score counter
-										</span>
-									</div>
-								)}
-
-								{activeComponent === 'starship-trajectory' && (
-									<div className="flex items-center justify-center p-8">
-										<div
-											id="workbench-starship"
-											className="relative h-[320px] w-[60px] flex justify-center"
-										>
-											<Tracjectory
-												currentPosition={starshipPosition}
-												orientation="vertical"
-											/>
-											<div
-												className="absolute left-1/2 -translate-x-1/2 transition-transform duration-300 ease-out w-[56px] h-[56px]"
-												style={{
-													transform: `translate(-50%, ${starshipPosition}px) rotate(${starshipRotation}deg)`,
-												}}
-											>
-												<Starship />
-											</div>
-										</div>
-									</div>
-								)}
-
-								{activeComponent === 'pulse-graph' && (
-									<div id="workbench-pulse-graph" className="flex items-center justify-center p-8">
-										<PulseGraph starPoints={pulseStarPoints} visits={simulatedVisits} />
-									</div>
-								)}
-
-								{activeComponent === 'mood-player' && (
-									<div id="workbench-mood-player" className="flex items-center justify-center p-12">
-										<Mood />
-									</div>
-								)}
-
-								{activeComponent === 'duplicate-detector' && (
-									<div className="w-full max-w-xl space-y-6">
-										<div className="rounded-2xl border border-neutral-800 bg-neutral-900/80 p-6 shadow-2xl backdrop-blur-md space-y-4">
-											<div className="flex items-center justify-between">
-												<div className="flex items-center gap-2">
-													<IonIcon icon={alertCircleOutline} className="text-amber-400 text-lg" />
-													<h3 className="font-semibold text-white text-sm">
-														Real-Time Creation & Prevention
-													</h3>
-												</div>
-												<IonBadge color="primary">In-Flight Detection</IonBadge>
-											</div>
-
-											<div className="space-y-2">
-												<label className="text-xs text-neutral-400">Todo Title Input (Type to test)</label>
-												<IonInput
-													fill="outline"
-													value={duplicateSimulatedTitle}
-													onIonInput={(e) => setDuplicateSimulatedTitle(e.detail.value ?? '')}
-													className="bg-neutral-950/60"
-													placeholder="e.g. Buy oatmilk..."
-												/>
-											</div>
-
-											<DuplicateAlert
-												matches={workbenchSimulatedMatches}
-												onSelectExisting={(todo) => {
-													window.alert(`[Workbench] Navigate to existing task: "${todo.title}"`)
-												}}
-											/>
-
-											{workbenchSimulatedMatches.length === 0 && duplicateSimulatedTitle.trim().length > 0 && (
-												<div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-300">
-													<IonIcon icon={sparklesSharp} className="text-emerald-400" />
-													<span>Title is unique. No duplicates detected in database.</span>
-												</div>
-											)}
-										</div>
-									</div>
-								)}
-							</div>
-						</div>
-				</IonContent>
-
-				{/* Sheet Modal: Presets in peek mode by default, expandable to Knobs */}
-				<IonModal
-					ref={controlsSheetRef}
-					isOpen={true}
-					canDismiss={false}
-					breakpoints={[0.08, 0.65, 0.95]}
-					initialBreakpoint={0.08}
-					backdropBreakpoint={0.65}
-					handle={true}
-					handleBehavior="cycle"
-					id="workbench-controls-sheet"
-					data-testid="workbench-controls-sheet"
-					style={
-						{
-							'--background': '#1f1f1f',
-							'--border-color': 'rgba(255, 255, 255, 0.08)',
-							'--border-radius': '16px 16px 0 0',
-							'--box-shadow': '0 -10px 25px -5px rgba(0, 0, 0, 0.5)',
-						} as React.CSSProperties
-					}
-				>
-					<div className="flex flex-col h-full bg-[#1f1f1f] text-neutral-100 select-none">
-						{/* Presets Bar */}
-						{presetsForActiveComponent.length > 0 && (
-							<div
-								data-testid="workbench-presets-bar"
-								className="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-3 pt-4 pb-2.5 shrink-0 bg-[#1f1f1f]"
-							>
-								<div
-									data-testid="workbench-toolbar-presets-bar"
-									className="contents"
-								>
-									{presetsForActiveComponent.map((preset) => (
-										<IonChip
-											key={preset.id}
-											onClick={preset.action}
-											style={
-												{
-													'--background': preset.active
-														? 'rgba(56, 189, 248, 0.2)'
-														: 'rgba(255, 255, 255, 0.08)',
-													'--color': preset.active ? '#38bdf8' : '#e5e5e5',
-													border: preset.active
-														? '1px solid rgba(56, 189, 248, 0.5)'
-														: '1px solid rgba(255, 255, 255, 0.12)',
-												} as React.CSSProperties
-											}
-											className="cursor-pointer m-0 text-xs shrink-0 whitespace-nowrap h-7 font-medium transition-colors hover:opacity-90"
-										>
-											<IonLabel>{preset.label}</IonLabel>
-										</IonChip>
-									))}
+											</IonContent>
+										</>
+									)}
 								</div>
 							</div>
 						)}
 
-						{/* Expanded Surface: Knobs & Controls */}
-						<IonContent
-							className="ion-padding text-neutral-100"
-							scrollY={true}
-							style={{ '--background': '#1f1f1f' } as React.CSSProperties}
-						>
-							<div className="space-y-4 pb-12">{knobsContent}</div>
-						</IonContent>
+						{activeComponent === 'markdown-sync' && (
+							<div className="w-full max-w-md space-y-4">
+								<div className="flex items-center justify-between rounded-xl border border-neutral-800 bg-neutral-900/90 p-4 shadow-xl">
+									<span className="text-sm font-medium text-neutral-300">
+										Status Indicator
+									</span>
+									<div className="rounded-lg border border-neutral-700 bg-neutral-800 p-2 text-2xl">
+										<MarkdownSyncStatusBadge
+											exportStatus={simulatedExportStatus}
+										/>
+									</div>
+								</div>
+								<div className="rounded-xl border border-neutral-800 bg-neutral-950 p-3 shadow-2xl">
+									<IonHeader>
+										<IonToolbar>
+											<IonTitle
+												className="text-base font-semibold"
+												slot="start"
+											>
+												Local markdown sync
+											</IonTitle>
+										</IonToolbar>
+									</IonHeader>
+									<div className="p-4 space-y-3 text-xs">
+										<p className="text-sm text-neutral-400">
+											{simulatedExportStatus.directoryName}
+										</p>
+										{simulatedExportStatus.needsReconnect ? (
+											<div className="rounded-lg border border-amber-800/40 bg-amber-950/30 p-3">
+												<p className="text-sm font-medium text-amber-400">
+													Folder reconnect needed
+												</p>
+												<p className="mt-1 text-xs text-neutral-400">
+													Permission to access the markdown export folder has
+													expired.
+												</p>
+												<IonButton
+													expand="block"
+													fill="outline"
+													color="warning"
+													size="small"
+													className="mt-3"
+													onClick={() => {
+														setMarkdownNeedsReconnect(false)
+														setMarkdownHasError(false)
+													}}
+												>
+													Reconnect Folder
+												</IonButton>
+											</div>
+										) : (
+											<>
+												<p className="text-sm">
+													{simulatedExportStatus.fullSync?.phase ===
+														'in-progress' &&
+													simulatedExportStatus.fullSync.progress
+														? `${simulatedExportStatus.fullSync.progress.completed} of ${simulatedExportStatus.fullSync.progress.total} files synced`
+														: `${simulatedExportStatus.totalFiles ?? 0} files synced`}
+													{simulatedExportStatus.lastSyncAt &&
+														` \u00b7 ${simulatedExportStatus.lastSyncAt.toLocaleTimeString()}`}
+												</p>
+												{simulatedExportStatus.isSyncing &&
+													simulatedExportStatus.fullSync?.phase !==
+														'in-progress' && (
+														<p className="text-sm text-neutral-400">
+															Syncing...
+														</p>
+													)}
+												{simulatedExportStatus.error && (
+													<p className="text-sm text-red-500">
+														{simulatedExportStatus.error}
+													</p>
+												)}
+												<IonButton
+													expand="block"
+													fill="outline"
+													size="small"
+													className="mt-2"
+													onClick={() => {
+														setMarkdownFullSyncPhase('in-progress')
+														setMarkdownCompletedFiles(1)
+													}}
+													disabled={
+														simulatedExportStatus.needsReconnect ||
+														simulatedExportStatus.fullSync?.phase ===
+															'in-progress'
+													}
+												>
+													<IonIcon
+														icon={syncSharp}
+														slot="start"
+													/>
+													Full Sync
+												</IonButton>
+											</>
+										)}
+									</div>
+								</div>
+							</div>
+						)}
+
+						{activeComponent === 'star-roles' && (
+							<div className="grid grid-cols-2 sm:grid-cols-4 gap-6 p-6 rounded-2xl border border-neutral-800 bg-neutral-900/60 shadow-xl backdrop-blur-md">
+								<div className="flex flex-col items-center gap-2">
+									<StarRoleIcon
+										starRole={{
+											id: '1',
+											title: selectedRoleTitle,
+											icon: { type: 'ionicon', name: selectedIcon },
+										}}
+										style={{ color: selectedColor, fontSize: '36px' }}
+									/>
+									<span className="text-xs text-neutral-300 font-medium">
+										{selectedRoleTitle}
+									</span>
+								</div>
+
+								<div className="flex flex-col items-center gap-2">
+									<StarRoleIcon
+										starRole={{
+											id: '2',
+											title: 'Planet',
+											icon: { type: 'ionicon', name: 'planetSharp' },
+										}}
+										style={{ color: '#3b82f6', fontSize: '36px' }}
+									/>
+									<span className="text-xs text-neutral-400">Planet</span>
+								</div>
+
+								<div className="flex flex-col items-center gap-2">
+									<StarRoleIcon
+										starRole={{
+											id: '3',
+											title: 'Rocket',
+											icon: { type: 'ionicon', name: 'rocketSharp' },
+										}}
+										style={{ color: '#ec4899', fontSize: '36px' }}
+									/>
+									<span className="text-xs text-neutral-400">Rocket</span>
+								</div>
+
+								<div className="flex flex-col items-center gap-2">
+									<StarRoleIcon
+										starRole={{
+											id: '4',
+											title: 'Energy',
+											icon: { type: 'ionicon', name: 'flashSharp' },
+										}}
+										style={{ color: '#eab308', fontSize: '36px' }}
+									/>
+									<span className="text-xs text-neutral-400">Energy</span>
+								</div>
+							</div>
+						)}
+
+						{activeComponent === 'star-points' && (
+							<div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-neutral-800 bg-neutral-900/80 p-8 shadow-2xl backdrop-blur-md">
+								<span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+									Progression Score
+								</span>
+								<div className="transform scale-150 py-4">
+									<StarPoints />
+								</div>
+								<span className="text-xs text-neutral-500">
+									Live header score counter
+								</span>
+							</div>
+						)}
+
+						{activeComponent === 'starship-trajectory' && (
+							<div className="flex items-center justify-center p-8">
+								<div
+									id="workbench-starship"
+									className="relative h-[320px] w-[60px] flex justify-center"
+								>
+									<Tracjectory
+										currentPosition={starshipPosition}
+										orientation="vertical"
+									/>
+									<div
+										className="absolute left-1/2 -translate-x-1/2 transition-transform duration-300 ease-out w-[56px] h-[56px]"
+										style={{
+											transform: `translate(-50%, ${starshipPosition}px) rotate(${starshipRotation}deg)`,
+										}}
+									>
+										<Starship />
+									</div>
+								</div>
+							</div>
+						)}
+
+						{activeComponent === 'pulse-graph' && (
+							<div
+								id="workbench-pulse-graph"
+								className="flex items-center justify-center p-8"
+							>
+								<PulseGraph
+									starPoints={pulseStarPoints}
+									visits={simulatedVisits}
+								/>
+							</div>
+						)}
+
+						{activeComponent === 'mood-player' && (
+							<div
+								id="workbench-mood-player"
+								className="flex items-center justify-center p-12"
+							>
+								<Mood />
+							</div>
+						)}
+
+						{activeComponent === 'duplicate-detector' && (
+							<div className="w-full max-w-xl space-y-6">
+								<div className="rounded-2xl border border-neutral-800 bg-neutral-900/80 p-6 shadow-2xl backdrop-blur-md space-y-4">
+									<div className="flex items-center justify-between">
+										<div className="flex items-center gap-2">
+											<IonIcon
+												icon={alertCircleOutline}
+												className="text-amber-400 text-lg"
+											/>
+											<h3 className="font-semibold text-white text-sm">
+												Real-Time Creation & Prevention
+											</h3>
+										</div>
+										<IonBadge color="primary">In-Flight Detection</IonBadge>
+									</div>
+
+									<div className="space-y-2">
+										<label className="text-xs text-neutral-400">
+											Todo Title Input (Type to test)
+										</label>
+										<IonInput
+											fill="outline"
+											value={duplicateSimulatedTitle}
+											onIonInput={e =>
+												setDuplicateSimulatedTitle(e.detail.value ?? '')
+											}
+											className="bg-neutral-950/60"
+											placeholder="e.g. Buy oatmilk..."
+										/>
+									</div>
+
+									<DuplicateAlert
+										matches={workbenchSimulatedMatches}
+										onSelectExisting={todo => {
+											window.alert(
+												`[Workbench] Navigate to existing task: "${todo.title}"`,
+											)
+										}}
+									/>
+
+									{workbenchSimulatedMatches.length === 0 &&
+										duplicateSimulatedTitle.trim().length > 0 && (
+											<div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-300">
+												<IonIcon
+													icon={sparklesSharp}
+													className="text-emerald-400"
+												/>
+												<span>
+													Title is unique. No duplicates detected in database.
+												</span>
+											</div>
+										)}
+								</div>
+							</div>
+						)}
 					</div>
-				</IonModal>
-			</div>
+				</div>
+			</IonContent>
+
+			{/* Sheet Modal: Presets in peek mode by default, expandable to Knobs */}
+			<IonModal
+				ref={controlsSheetRef}
+				isOpen={true}
+				canDismiss={false}
+				breakpoints={[0.08, 0.65, 0.95]}
+				initialBreakpoint={0.08}
+				backdropBreakpoint={0.65}
+				handle={true}
+				handleBehavior="cycle"
+				id="workbench-controls-sheet"
+				data-testid="workbench-controls-sheet"
+				style={
+					{
+						'--background': '#1f1f1f',
+						'--border-color': 'rgba(255, 255, 255, 0.08)',
+						'--border-radius': '16px 16px 0 0',
+						'--box-shadow': '0 -10px 25px -5px rgba(0, 0, 0, 0.5)',
+					} as React.CSSProperties
+				}
+			>
+				<div className="flex flex-col h-full bg-[#1f1f1f] text-neutral-100 select-none">
+					{/* Presets Bar */}
+					{presetsForActiveComponent.length > 0 && (
+						<div
+							data-testid="workbench-presets-bar"
+							className="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-3 pt-4 pb-2.5 shrink-0 bg-[#1f1f1f]"
+						>
+							<div
+								data-testid="workbench-toolbar-presets-bar"
+								className="contents"
+							>
+								{presetsForActiveComponent.map(preset => (
+									<IonChip
+										key={preset.id}
+										onClick={preset.action}
+										style={
+											{
+												'--background': preset.active
+													? 'rgba(56, 189, 248, 0.2)'
+													: 'rgba(255, 255, 255, 0.08)',
+												'--color': preset.active ? '#38bdf8' : '#e5e5e5',
+												border: preset.active
+													? '1px solid rgba(56, 189, 248, 0.5)'
+													: '1px solid rgba(255, 255, 255, 0.12)',
+											} as React.CSSProperties
+										}
+										className="cursor-pointer m-0 text-xs shrink-0 whitespace-nowrap h-7 font-medium transition-colors hover:opacity-90"
+									>
+										<IonLabel>{preset.label}</IonLabel>
+									</IonChip>
+								))}
+							</div>
+						</div>
+					)}
+
+					{/* Expanded Surface: Knobs & Controls */}
+					<IonContent
+						className="ion-padding text-neutral-100"
+						scrollY={true}
+						style={{ '--background': '#1f1f1f' } as React.CSSProperties}
+					>
+						<div className="space-y-4 pb-12">{knobsContent}</div>
+					</IonContent>
+				</div>
+			</IonModal>
+		</div>
 	)
 }
 

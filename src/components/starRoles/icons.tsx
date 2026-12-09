@@ -10,8 +10,9 @@ export default function Icons({
 	onClick: (icon: { name: string; value: string }) => void
 }) {
 	const matchingIcons = useMemo(() => {
-		return Object.entries(icons).filter(([name]) =>
-			name.includes('Sharp') && (query ? name.includes(query) : true),
+		return Object.entries(icons).filter(
+			([name]) =>
+				name.includes('Sharp') && (query ? name.includes(query) : true),
 		)
 	}, [query])
 

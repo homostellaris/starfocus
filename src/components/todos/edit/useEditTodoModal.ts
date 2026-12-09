@@ -1,5 +1,11 @@
 import { useIonModal } from '@ionic/react'
-import { ComponentProps, createElement, useCallback, useEffect, useRef } from 'react'
+import {
+	ComponentProps,
+	createElement,
+	useCallback,
+	useEffect,
+	useRef,
+} from 'react'
 import { ListType, Todo, db } from '../../db'
 import { markdownExportService } from '../../export/markdownExportService'
 import useView from '../../focus/view'

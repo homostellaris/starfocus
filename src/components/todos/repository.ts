@@ -89,7 +89,10 @@ export class TodoRepository {
 
 				const existingTodayEntry = await this.db.todayOrder.get(todoId)
 
-				if (!wasCompleted && existingTodayEntry?.pickedDate === resolvedTodayDate) {
+				if (
+					!wasCompleted &&
+					existingTodayEntry?.pickedDate === resolvedTodayDate
+				) {
 					await this.db.todayOrder.delete(todoId)
 					return false
 				}
@@ -412,9 +415,7 @@ export class TodoRepository {
 						.delete()
 					if (existingWayfinderOrder) {
 						await Promise.all([
-							this.db.wayfinderOrder
-								.where({ todoId: updatedTodo.id })
-								.delete(),
+							this.db.wayfinderOrder.where({ todoId: updatedTodo.id }).delete(),
 							this.db.todayOrder.delete(updatedTodo.id),
 						])
 					}

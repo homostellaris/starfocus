@@ -85,16 +85,16 @@ export function MoodProvider({
 
 	const handleTrackEnd = useCallback(() => {
 		setCurrentTrackIndex(
-			(previousIndex) => (previousIndex + 1) % currentPlaylist.length,
+			previousIndex => (previousIndex + 1) % currentPlaylist.length,
 		)
 	}, [currentPlaylist.length])
 
 	const claimAudioHost = useCallback((instanceIdentifier: string) => {
-		setAudioHostIdentifier((currentHost) => currentHost ?? instanceIdentifier)
+		setAudioHostIdentifier(currentHost => currentHost ?? instanceIdentifier)
 	}, [])
 
 	const releaseAudioHost = useCallback((instanceIdentifier: string) => {
-		setAudioHostIdentifier((currentHost) =>
+		setAudioHostIdentifier(currentHost =>
 			currentHost === instanceIdentifier ? null : currentHost,
 		)
 	}, [])

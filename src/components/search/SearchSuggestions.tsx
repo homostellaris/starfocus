@@ -16,7 +16,11 @@ type Props = {
 	onFocusChange: (index: number) => void
 }
 
-export function SearchSuggestions({ onClick, focusedIndex, onFocusChange }: Props) {
+export function SearchSuggestions({
+	onClick,
+	focusedIndex,
+	onFocusChange,
+}: Props) {
 	const itemRefs = useRef<Array<HTMLIonItemElement | null>>([])
 
 	useEffect(() => {
@@ -32,11 +36,17 @@ export function SearchSuggestions({ onClick, focusedIndex, onFocusChange }: Prop
 			{SUGGESTIONS.map((suggestion, index) => (
 				<IonItem
 					key={suggestion.value}
-					ref={el => { itemRefs.current[index] = el }}
+					ref={el => {
+						itemRefs.current[index] = el
+					}}
 					button
 					detail={false}
 					tabIndex={0}
-					style={focusedIndex === index ? { '--background': 'rgba(255,255,255,0.12)' } as CSSProperties : undefined}
+					style={
+						focusedIndex === index
+							? ({ '--background': 'rgba(255,255,255,0.12)' } as CSSProperties)
+							: undefined
+					}
 					onClick={() => onClick(suggestion.value)}
 					onKeyDown={event => {
 						if (event.key === 'Enter') {

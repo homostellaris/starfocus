@@ -9,7 +9,9 @@ import { DatabaseCards, TodoCard, TodoListItem } from './index'
 function findElementByType(
 	node: React.ReactNode,
 	targetType: unknown,
-): React.ReactElement<{ className?: string; children?: React.ReactNode }> | undefined {
+):
+	| React.ReactElement<{ className?: string; children?: React.ReactNode }>
+	| undefined {
 	if (!React.isValidElement(node)) return undefined
 	if (node.type === targetType) {
 		return node as React.ReactElement<{
@@ -240,8 +242,13 @@ it('renders star points on the left and StarRoleIcon on the right in a single-li
 			starPoints: 8,
 		},
 	})
-	const pickedPlanningTitle = findElementByType(pickedPlanningCard, IonCardTitle)
-	expect(React.Children.toArray(pickedPlanningTitle?.props.children)).toHaveLength(4)
+	const pickedPlanningTitle = findElementByType(
+		pickedPlanningCard,
+		IonCardTitle,
+	)
+	expect(
+		React.Children.toArray(pickedPlanningTitle?.props.children),
+	).toHaveLength(4)
 
 	const pickedPlanningHtml = renderToStaticMarkup(
 		<TodoCard

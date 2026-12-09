@@ -1,6 +1,13 @@
 import { IonModal, IonSearchbar, isPlatform } from '@ionic/react'
 import { usePostHog } from 'posthog-js/react'
-import { RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+	RefObject,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from 'react'
 import { cn } from '../common/cn'
 import useView from '../focus/view'
 import { SearchSuggestions } from './SearchSuggestions'
@@ -9,7 +16,9 @@ import { SearchSuggestions } from './SearchSuggestions'
 // MODAL_HEIGHT = handle area (10px) + searchbar (42px) + list (310px) = 362px
 const MODAL_HEIGHT = 362
 const PEEK_HEIGHT = 52 // handle (10px) + searchbar (42px)
-export const PEEK_BREAKPOINT = parseFloat((PEEK_HEIGHT / MODAL_HEIGHT).toFixed(4))
+export const PEEK_BREAKPOINT = parseFloat(
+	(PEEK_HEIGHT / MODAL_HEIGHT).toFixed(4),
+)
 
 export function Search({
 	modalRef,
@@ -17,7 +26,12 @@ export function Search({
 }: {
 	modalRef: RefObject<HTMLIonModalElement | null>
 	openRef?: RefObject<
-		((focus?: boolean, breakpoint?: number, initialQuery?: string) => Promise<void>) | null
+		| ((
+				focus?: boolean,
+				breakpoint?: number,
+				initialQuery?: string,
+		  ) => Promise<void>)
+		| null
 	>
 }) {
 	const searchbarRef = useRef<HTMLIonSearchbarElement>(null)
@@ -213,7 +227,9 @@ export function Search({
 			canDismiss={canDismiss}
 			handle={true}
 			initialBreakpoint={initialBreakpoint}
-			style={{ '--height': `calc(${MODAL_HEIGHT}px + env(safe-area-inset-bottom, 0px))` }}
+			style={{
+				'--height': `calc(${MODAL_HEIGHT}px + env(safe-area-inset-bottom, 0px))`,
+			}}
 			onIonBreakpointDidChange={e => {
 				if (modalRef.current) {
 					modalRef.current.dataset.breakpoint = String(e.detail.breakpoint)
@@ -267,7 +283,8 @@ export function Search({
 						const newQuery = target?.value ? target.value.toLowerCase() : ''
 						// At peek the searchbar clears itself on Escape; ignore that to preserve the active filter.
 						const atPeek =
-							parseFloat(modalRef.current?.dataset.breakpoint ?? '1') <= PEEK_BREAKPOINT
+							parseFloat(modalRef.current?.dataset.breakpoint ?? '1') <=
+							PEEK_BREAKPOINT
 						if (!newQuery && atPeek) return
 						queryRef.current = newQuery
 						setQuery(newQuery)

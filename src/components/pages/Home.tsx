@@ -100,7 +100,12 @@ import { useHelp } from '../common/HelpContext'
 const Home = () => {
 	const searchModalRef = useRef<HTMLIonModalElement>(null)
 	const openSearchRef = useRef<
-		((focus?: boolean, breakpoint?: number, initialQuery?: string) => Promise<void>) | null
+		| ((
+				focus?: boolean,
+				breakpoint?: number,
+				initialQuery?: string,
+		  ) => Promise<void>)
+		| null
 	>(null)
 	useGlobalKeyboardShortcuts()
 
@@ -127,16 +132,17 @@ function HomeShell({
 	searchModalRef,
 }: {
 	openSearchRef: RefObject<
-		((focus?: boolean, breakpoint?: number, initialQuery?: string) => Promise<void>) | null
+		| ((
+				focus?: boolean,
+				breakpoint?: number,
+				initialQuery?: string,
+		  ) => Promise<void>)
+		| null
 	>
 	searchModalRef: RefObject<HTMLIonModalElement | null>
 }) {
 	const starRoles = useLiveQuery(() => db.starRoles.toArray())
-	const {
-		isPlanningMode,
-		selectedForTodayCount,
-		setIsPlanningMode,
-	} = useView()
+	const { isPlanningMode, selectedForTodayCount, setIsPlanningMode } = useView()
 	const { headerTitle, onPointerDown, overlayProps } =
 		useStarRoleSwipe(starRoles)
 
@@ -165,7 +171,10 @@ function HomeShell({
 			<div className="absolute hidden xl:block bottom-4 left-4">
 				<Mood />
 			</div>
-			<Search modalRef={searchModalRef} openRef={openSearchRef} />
+			<Search
+				modalRef={searchModalRef}
+				openRef={openSearchRef}
+			/>
 			<ErrorBoundary fallback={null}>
 				<StarRoleSwitcherOverlay {...overlayProps} />
 			</ErrorBoundary>
@@ -182,7 +191,12 @@ export const TodoLists = ({
 }: {
 	onContentPointerDown: (event: PointerEvent) => void
 	openSearchRef: RefObject<
-		((focus?: boolean, breakpoint?: number, initialQuery?: string) => Promise<void>) | null
+		| ((
+				focus?: boolean,
+				breakpoint?: number,
+				initialQuery?: string,
+		  ) => Promise<void>)
+		| null
 	>
 	starRoles: StarRole[] | undefined
 }) => {
@@ -312,9 +326,7 @@ export const TodoLists = ({
 								visits: true as const,
 							}
 						})
-						.filter(
-							(todo): todo is NonNullable<typeof todo> => todo !== null,
-						)
+						.filter((todo): todo is NonNullable<typeof todo> => todo !== null)
 						.filter(
 							todo =>
 								matchesQuery(query, todo) &&
@@ -406,12 +418,10 @@ export const TodoLists = ({
 
 			const orderedWayfinder =
 				wayfinderOrderMode === 'star'
-					? starSort(activeWayfinder, starRoleOrderMap).map(
-							(todo, index) => ({
-								...todo,
-								...(todo.order !== undefined ? { order: index.toString() } : {}),
-							}),
-						)
+					? starSort(activeWayfinder, starRoleOrderMap).map((todo, index) => ({
+							...todo,
+							...(todo.order !== undefined ? { order: index.toString() } : {}),
+						}))
 					: activeWayfinder
 
 			return {
@@ -594,11 +604,7 @@ export const TodoLists = ({
 	const renderLogTodoItem = useCallback(
 		(todo: LogTodoListItem, activeTodayDate: string) => (
 			<TodoListItem
-				key={
-					todo.visits === true
-						? `${todo.id}-${todo.completedAt}`
-						: todo.id
-				}
+				key={todo.visits === true ? `${todo.id}-${todo.completedAt}` : todo.id}
 				isPickedForToday={isPlanningActive && todayPickedTodoIdSet.has(todo.id)}
 				isPlanningMode={isPlanningActive}
 				onClick={async () => {
@@ -719,10 +725,7 @@ export const TodoLists = ({
 						},
 						handler: async () => {
 							if (isTodayScopedView) {
-								await todoRepository.moveToTopOfToday(
-									todo.id,
-									activeTodayDate,
-								)
+								await todoRepository.moveToTopOfToday(todo.id, activeTodayDate)
 								return
 							}
 
@@ -820,7 +823,10 @@ export const TodoLists = ({
 						shape="round"
 						size="small"
 					>
-						<IonIcon slot="icon-only" icon={isScrolling ? rocketSharp : searchSharp} />
+						<IonIcon
+							slot="icon-only"
+							icon={isScrolling ? rocketSharp : searchSharp}
+						/>
 					</IonButton>
 					<IonButton
 						id="view-menu-button"
@@ -886,7 +892,9 @@ export const TodoLists = ({
 										onClick={() => {
 											setLogLimit(limit => {
 												const newLimit = limit + 10
-												posthog.capture('load_more_log', { new_limit: newLimit })
+												posthog.capture('load_more_log', {
+													new_limit: newLimit,
+												})
 												return newLimit
 											})
 										}}
@@ -1104,11 +1112,7 @@ export const TodoLists = ({
 																	data.activeTodayDate,
 																)
 															}}
-															ref={
-																index === 0
-																	? (nextTodo as any)
-																	: undefined
-															}
+															ref={index === 0 ? (nextTodo as any) : undefined}
 															starRole={
 																todo.starRole
 																	? starRoleById.get(todo.starRole)

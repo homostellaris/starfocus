@@ -99,10 +99,12 @@ export class MarkdownExportService {
 		if (this.isInitialized) return
 		this.isInitialized = true
 
-		this.engineStatusSubscription = this.engine.status.subscribe(newEngineStatus => {
-			this.engineStatus = newEngineStatus
-			this.emitStatus()
-		})
+		this.engineStatusSubscription = this.engine.status.subscribe(
+			newEngineStatus => {
+				this.engineStatus = newEngineStatus
+				this.emitStatus()
+			},
+		)
 
 		if (!this.uiStatus.isSupported) return
 
@@ -288,7 +290,9 @@ export class MarkdownExportService {
 		const storedHandle = await getHandleFromStorage()
 		if (!storedHandle) return
 
-		const permission = await checkPermission(storedHandle, { allowRequest: true })
+		const permission = await checkPermission(storedHandle, {
+			allowRequest: true,
+		})
 		if (permission === 'granted') {
 			this.directoryHandle = storedHandle
 			this.uiStatus = {
@@ -309,10 +313,7 @@ export class MarkdownExportService {
 	}
 
 	private startSyncEngine(handle: FileSystemDirectoryHandle): void {
-		this.engine.start(
-			createFileOperations(handle),
-			makeWriteManifest(handle),
-		)
+		this.engine.start(createFileOperations(handle), makeWriteManifest(handle))
 	}
 
 	private emitStatus(): void {

@@ -115,7 +115,10 @@ export function statusForFullSyncStart(
 	}
 }
 
-export function shouldNotifyProgress(completed: number, total: number): boolean {
+export function shouldNotifyProgress(
+	completed: number,
+	total: number,
+): boolean {
 	if (completed === total) return true
 	if (total <= 10) return true
 	return completed % 5 === 0
@@ -335,13 +338,12 @@ async function writeAggregateFiles(
 	ops: FileOperations,
 	writeManifest: (content: string) => Promise<void>,
 ): Promise<void> {
-	const [todos, starRoles, starRoleGroups, wayfinderOrder] =
-		await Promise.all([
-			db.todos.toArray(),
-			db.starRoles.toArray(),
-			db.starRoleGroups.toArray(),
-			db.wayfinderOrder.orderBy('order').toArray(),
-		])
+	const [todos, starRoles, starRoleGroups, wayfinderOrder] = await Promise.all([
+		db.todos.toArray(),
+		db.starRoles.toArray(),
+		db.starRoleGroups.toArray(),
+		db.wayfinderOrder.orderBy('order').toArray(),
+	])
 
 	const starRolesById = new Map(starRoles.map(sr => [sr.id, sr]))
 	const starRoleGroupsById = new Map(starRoleGroups.map(g => [g.id, g]))
@@ -371,7 +373,10 @@ async function writeAggregateFiles(
 	}
 }
 
-export type CloudStateInterface = Pick<typeof db.cloud, 'currentUser' | 'syncState'>
+export type CloudStateInterface = Pick<
+	typeof db.cloud,
+	'currentUser' | 'syncState'
+>
 
 export function waitForCloudReady(
 	cloud: CloudStateInterface,
@@ -444,13 +449,12 @@ async function performFullSync(
 	ops: FileOperations,
 	writeManifest: (content: string) => Promise<void>,
 ): Promise<SyncEngineStatus['incremental']['lastSyncResult']> {
-	const [todos, starRoles, starRoleGroups, wayfinderOrder] =
-		await Promise.all([
-			db.todos.toArray(),
-			db.starRoles.toArray(),
-			db.starRoleGroups.toArray(),
-			db.wayfinderOrder.orderBy('order').toArray(),
-		])
+	const [todos, starRoles, starRoleGroups, wayfinderOrder] = await Promise.all([
+		db.todos.toArray(),
+		db.starRoles.toArray(),
+		db.starRoleGroups.toArray(),
+		db.wayfinderOrder.orderBy('order').toArray(),
+	])
 
 	const { todoFiles, enrichedTodos } = buildTodoFiles(
 		todos,
@@ -650,7 +654,10 @@ export function createSyncEngine(): SyncEngine {
 					if (meaningfulContentIsUnchanged(existingContent, newContent)) {
 						continue
 					}
-					const updatedContent = updateFrontMatter(existingContent, enrichedTodo)
+					const updatedContent = updateFrontMatter(
+						existingContent,
+						enrichedTodo,
+					)
 					const success = await ops.writeFile(filename, updatedContent)
 					if (success) updated++
 					else failed++
@@ -662,9 +669,7 @@ export function createSyncEngine(): SyncEngine {
 				}
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error)
-				throw new Error(
-					`todo ${todoId} (${filename}): ${message}`,
-				)
+				throw new Error(`todo ${todoId} (${filename}): ${message}`)
 			}
 		}
 
@@ -754,9 +759,7 @@ export function createSyncEngine(): SyncEngine {
 					}
 				} catch (error) {
 					const message = error instanceof Error ? error.message : String(error)
-					throw new Error(
-						`todo ${todoId} (${filename}): ${message}`,
-					)
+					throw new Error(`todo ${todoId} (${filename}): ${message}`)
 				}
 			}
 

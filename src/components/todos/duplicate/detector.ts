@@ -108,7 +108,10 @@ export function detectAllDuplicateClusters(
 	dismissedPairKeys: Set<string> = new Set(),
 	threshold = 0.75,
 ): DuplicateCluster[] {
-	const adjacencyMap = new Map<string, Map<string, { score: number; type: DuplicateMatchType }>>()
+	const adjacencyMap = new Map<
+		string,
+		Map<string, { score: number; type: DuplicateMatchType }>
+	>()
 
 	for (const todo of todos) {
 		adjacencyMap.set(todo.id, new Map())
@@ -134,7 +137,11 @@ export function detectAllDuplicateClusters(
 		const firstItem = processedTodos[firstIndex]
 		if (!firstItem.normalized) continue
 
-		for (let secondIndex = firstIndex + 1; secondIndex < processedTodos.length; secondIndex++) {
+		for (
+			let secondIndex = firstIndex + 1;
+			secondIndex < processedTodos.length;
+			secondIndex++
+		) {
 			const secondItem = processedTodos[secondIndex]
 			if (!secondItem.normalized) continue
 
@@ -444,8 +451,7 @@ function calculateTokenJaccard(
 		}
 	}
 
-	const unionCount =
-		sourceTokens.size + targetTokens.size - intersectionCount
+	const unionCount = sourceTokens.size + targetTokens.size - intersectionCount
 	if (unionCount === 0) {
 		return 0
 	}
@@ -463,11 +469,7 @@ function calculateLevenshteinSimilarity(
 		return 1
 	}
 	const maximumDistance = Math.floor(maximumLength * (1 - threshold))
-	const distance = calculateLevenshteinDistance(
-		source,
-		target,
-		maximumDistance,
-	)
+	const distance = calculateLevenshteinDistance(source, target, maximumDistance)
 	if (distance > maximumDistance) {
 		return 0
 	}
@@ -501,8 +503,7 @@ function calculateLevenshteinDistance(
 
 		for (let targetIndex = 1; targetIndex <= targetLength; targetIndex++) {
 			const targetCharacter = target.charCodeAt(targetIndex - 1)
-			const substitutionCost =
-				sourceCharacter === targetCharacter ? 0 : 1
+			const substitutionCost = sourceCharacter === targetCharacter ? 0 : 1
 
 			const value = Math.min(
 				rowBufferB[targetIndex - 1] + 1,
@@ -527,10 +528,7 @@ function calculateLevenshteinDistance(
 	return rowBufferA[targetLength]
 }
 
-function calculateContainmentScore(
-	source: string,
-	target: string,
-): number {
+function calculateContainmentScore(source: string, target: string): number {
 	if (source.includes(target)) {
 		return target.length / source.length
 	}

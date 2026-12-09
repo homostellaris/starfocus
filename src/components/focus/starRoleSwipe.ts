@@ -36,11 +36,7 @@ export type StarRoleViewTarget =
 export type SwipeDirection = 'next' | 'previous'
 
 export type SwipePhase =
-	| 'idle'
-	| 'pending'
-	| 'swiping'
-	| 'committing'
-	| 'cancelling'
+	'idle' | 'pending' | 'swiping' | 'committing' | 'cancelling'
 
 export interface WarpEmblemTransform {
 	translateXPixels: number
@@ -88,10 +84,10 @@ export function buildOrderedStarRoleTargets(
 	starRoleGroups: StarRoleGroup[] = [],
 ): StarRoleViewTarget[] {
 	const orderByRoleIdentifier = new Map(
-		starRolesOrder.map((entry) => [entry.starRoleId, entry.order]),
+		starRolesOrder.map(entry => [entry.starRoleId, entry.order]),
 	)
 	const groupTitleByIdentifier = new Map(
-		starRoleGroups.map((group) => [group.id, group.title]),
+		starRoleGroups.map(group => [group.id, group.title]),
 	)
 
 	const resolveOrder = (starRole: StarRole) =>
@@ -102,7 +98,7 @@ export function buildOrderedStarRoleTargets(
 			resolveOrder(firstRole) - resolveOrder(secondRole),
 	)
 
-	const roleTargets: StarRoleViewTarget[] = sortedStarRoles.map((starRole) => {
+	const roleTargets: StarRoleViewTarget[] = sortedStarRoles.map(starRole => {
 		const groupTitle = starRole.starRoleGroupId
 			? groupTitleByIdentifier.get(starRole.starRoleGroupId)
 			: undefined
@@ -142,7 +138,7 @@ export function resolveStarRoleEyebrowLabel(
 	}
 
 	const matchingGroup = starRoleGroups.find(
-		(group) => group.id === groupIdentifier,
+		group => group.id === groupIdentifier,
 	)
 	const resolvedTitle = matchingGroup?.title ?? target.groupTitle
 	if (resolvedTitle && resolvedTitle.trim().length > 0) {
@@ -161,7 +157,7 @@ function findSingleActiveTargetIndex(
 	}
 
 	return targets.findIndex(
-		(target) => target.kind !== 'all' && target.id === activeStarRoles[0],
+		target => target.kind !== 'all' && target.id === activeStarRoles[0],
 	)
 }
 
@@ -175,7 +171,7 @@ export function resolveCurrentTargetIndex(
 	}
 
 	if (allStarRolesActive) {
-		const allTargetIndex = targets.findIndex((target) => target.kind === 'all')
+		const allTargetIndex = targets.findIndex(target => target.kind === 'all')
 		return allTargetIndex >= 0 ? allTargetIndex : 0
 	}
 
@@ -213,7 +209,7 @@ export function resolveTargetActiveStarRoles(
 		return [TODAY_VIEW_ID]
 	}
 	if (target.kind === 'all') {
-		return [...starRoles.map((starRole) => starRole.id), '']
+		return [...starRoles.map(starRole => starRole.id), '']
 	}
 	if (target.kind === 'no-star-role') {
 		return ['']
@@ -379,9 +375,7 @@ function calculateOutgoingTransform(
 					Math.sin((clampedProgress / 0.72) * Math.PI) * 0.85,
 				)
 	const streakLengthPixels =
-		clampedProgress <= 0
-			? 0
-			: roundToTwoDecimals(24 + exitProgress * 140)
+		clampedProgress <= 0 ? 0 : roundToTwoDecimals(24 + exitProgress * 140)
 	const blurPixels = roundToTwoDecimals(exitProgress * 3)
 
 	return {

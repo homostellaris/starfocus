@@ -1,17 +1,17 @@
 @layer theme, base, ionic, components, utilities;
 
-@import "tailwindcss/theme.css" layer(theme);
-@import "@ionic/react/css/core.css" layer(ionic);
-@import "@ionic/react/css/normalize.css" layer(ionic);
-@import "@ionic/react/css/typography.css" layer(ionic);
-@import "@ionic/react/css/display.css" layer(ionic);
-@import "@ionic/react/css/flex-utils.css" layer(ionic);
-@import "@ionic/react/css/float-elements.css" layer(ionic);
-@import "@ionic/react/css/padding.css" layer(ionic);
-@import "@ionic/react/css/text-alignment.css" layer(ionic);
-@import "@ionic/react/css/text-transformation.css" layer(ionic);
-@import "@ionic/react/css/palettes/dark.always.css" layer(ionic);
-@import "tailwindcss/utilities.css" layer(utilities);
+@import 'tailwindcss/theme.css' layer(theme);
+@import '@ionic/react/css/core.css' layer(ionic);
+@import '@ionic/react/css/normalize.css' layer(ionic);
+@import '@ionic/react/css/typography.css' layer(ionic);
+@import '@ionic/react/css/display.css' layer(ionic);
+@import '@ionic/react/css/flex-utils.css' layer(ionic);
+@import '@ionic/react/css/float-elements.css' layer(ionic);
+@import '@ionic/react/css/padding.css' layer(ionic);
+@import '@ionic/react/css/text-alignment.css' layer(ionic);
+@import '@ionic/react/css/text-transformation.css' layer(ionic);
+@import '@ionic/react/css/palettes/dark.always.css' layer(ionic);
+@import 'tailwindcss/utilities.css' layer(utilities);
 
 /* Tailwind v4's default preflight applies `* { margin: 0; padding: 0 }`, which overrides Ionic's Shadow DOM `:host` margins and paddings. */
 @layer base {
@@ -85,8 +85,8 @@
 }
 
 @font-face {
-	font-family: "Funnel Display";
-	src: url("../static/FunnelDisplay-VariableFont_wght.ttf") format("truetype");
+	font-family: 'Funnel Display';
+	src: url('../static/FunnelDisplay-VariableFont_wght.ttf') format('truetype');
 	font-display: swap;
 }
 
@@ -259,7 +259,7 @@ body::-webkit-scrollbar {
 	-webkit-backface-visibility: hidden;
 }
 
-ion-button svg[slot="icon-only"] {
+ion-button svg[slot='icon-only'] {
 	font-size: clamp(15.104px, 1.6em, 43.008px);
 	width: 1em;
 	height: 1em;
@@ -267,7 +267,8 @@ ion-button svg[slot="icon-only"] {
 }
 
 @keyframes curious-question {
-	0%, 100% {
+	0%,
+	100% {
 		transform: translateY(0px) rotate(0deg) scale(1.24);
 	}
 	16% {

@@ -361,9 +361,7 @@ function StarRolesList({
 										setActiveStarRoles(
 											Array.from(
 												new Set([
-													...activeStarRoles.filter(
-														id => id !== TODAY_VIEW_ID,
-													),
+													...activeStarRoles.filter(id => id !== TODAY_VIEW_ID),
 													...groupRoleIds,
 												]),
 											),
@@ -406,9 +404,7 @@ function StarRolesList({
 								></IonIcon>
 							</IonButton>
 							<IonToggle
-								checked={
-									!isTodayView && activeStarRoles.includes(starRole.id)
-								}
+								checked={!isTodayView && activeStarRoles.includes(starRole.id)}
 								color="secondary"
 								onIonChange={event => {
 									event.detail.checked

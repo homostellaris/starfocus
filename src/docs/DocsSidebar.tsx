@@ -13,7 +13,10 @@ export function DocsSidebar({ pages }: { pages: DocPage[] }) {
 
 	return (
 		<>
-			<details ref={detailsRef} className="md:hidden group fixed bottom-4 right-4 z-50">
+			<details
+				ref={detailsRef}
+				className="md:hidden group fixed bottom-4 right-4 z-50"
+			>
 				<summary className="list-none p-3 rounded-full bg-blue-600 text-white shadow-lg cursor-pointer [&::-webkit-details-marker]:hidden">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
@@ -47,7 +50,11 @@ export function DocsSidebar({ pages }: { pages: DocPage[] }) {
 				<nav className="fixed inset-0 -z-10 bg-black p-4 pt-8 overflow-y-auto">
 					<ul className="space-y-1 text-blue-300">
 						{pages.map(page => (
-							<NavItem key={page.slug} page={page} onNavigate={closeMenu} />
+							<NavItem
+								key={page.slug}
+								page={page}
+								onNavigate={closeMenu}
+							/>
 						))}
 					</ul>
 				</nav>
@@ -57,7 +64,10 @@ export function DocsSidebar({ pages }: { pages: DocPage[] }) {
 				<nav className="sticky top-4">
 					<ul className="space-y-1 text-blue-300">
 						{pages.map(page => (
-							<NavItem key={page.slug} page={page} />
+							<NavItem
+								key={page.slug}
+								page={page}
+							/>
 						))}
 					</ul>
 				</nav>

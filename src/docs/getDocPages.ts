@@ -44,8 +44,14 @@ function parseIndexMdx(content: string, docsDirectory: string): DocPage[] {
 	return pages
 }
 
-function parseItem(item: string, docsDirectory: string, parentSlug?: string): DocPage {
-	const comingSoonLinkMatch = item.match(/^\[coming soon\]\s*\[([^\]]+)\]\(([^)]+)\)$/)
+function parseItem(
+	item: string,
+	docsDirectory: string,
+	parentSlug?: string,
+): DocPage {
+	const comingSoonLinkMatch = item.match(
+		/^\[coming soon\]\s*\[([^\]]+)\]\(([^)]+)\)$/,
+	)
 	const comingSoonMatch = item.match(/^\[coming soon\]\s*([^[].*)$/)
 	const linkMatch = item.match(/^\[([^\]]+)\]\(([^)]+)\)$/)
 
@@ -94,6 +100,8 @@ function parseItem(item: string, docsDirectory: string, parentSlug?: string): Do
 	return {
 		slug,
 		title: item,
-		href: hasPage ? `/docs/${parentSlug ? `${parentSlug}/${slug}` : slug}` : null,
+		href: hasPage
+			? `/docs/${parentSlug ? `${parentSlug}/${slug}` : slug}`
+			: null,
 	}
 }

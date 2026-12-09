@@ -81,10 +81,7 @@ it('attaches visits, order, snooze, pickedDate, and todayOrder data to existing 
 		createTodo('todo-1', 'First Todo'),
 		createTodo('todo-2', 'Second Todo'),
 	]
-	const visits: Visit[] = [
-		createVisit('todo-1'),
-		createVisit('todo-1'),
-	]
+	const visits: Visit[] = [createVisit('todo-1'), createVisit('todo-1')]
 	const wayfinderOrder: WayfinderOrder[] = [
 		createWayfinderOrder('todo-1', 'order-1'),
 		createWayfinderOrder('todo-2', 'order-2'),
@@ -302,9 +299,7 @@ it('formats relative labels for previous-day groups including previous years', (
 		shortLabel: 'Dec 20',
 		longLabel: 'Dec 20, 2025',
 	})
-	expect(
-		formatPreviousDayGroupLabels('2026-11-29', '2026-11-29'),
-	).toBeNull()
+	expect(formatPreviousDayGroupLabels('2026-11-29', '2026-11-29')).toBeNull()
 })
 
 it('filters by query and star role', () => {
@@ -461,12 +456,10 @@ it('ignores malformed pickedDate values and handles invalid Date or mismatched a
 	]
 	expect(selectTodayWayfinderItems(malformedItems, '2026-02-31')).toEqual([])
 	expect(selectTodayWayfinderItems(malformedItems, '2026-11-29')).toEqual([])
-	expect(
-		selectPreviousDayWayfinderItems(malformedItems, '2026-11-29'),
-	).toEqual([])
-	expect(selectPreviousDayWayfinderItems(malformedItems, 'invalid')).toEqual(
+	expect(selectPreviousDayWayfinderItems(malformedItems, '2026-11-29')).toEqual(
 		[],
 	)
+	expect(selectPreviousDayWayfinderItems(malformedItems, 'invalid')).toEqual([])
 	expect(formatPreviousDayGroupLabels('invalid', '2026-11-29')).toBeNull()
 	expect(formatPreviousDayGroupLabels('2026-02-31', '2026-11-29')).toBeNull()
 

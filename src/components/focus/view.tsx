@@ -124,8 +124,7 @@ export function ViewProvider({ children }: { children: React.ReactNode }) {
 	if (previousStarRoles !== starRolesIncludingNoStarRole) {
 		setPreviousStarRoles(starRolesIncludingNoStarRole)
 		const wasAllStarRolesActive =
-			!isTodayView &&
-			areAllRolesIncluded(activeStarRoles, previousStarRoles)
+			!isTodayView && areAllRolesIncluded(activeStarRoles, previousStarRoles)
 		if (wasAllStarRolesActive) {
 			setActiveStarRoles(starRolesIncludingNoStarRole)
 		} else if (!isTodayView && starRoles) {

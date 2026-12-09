@@ -6,8 +6,12 @@
 interface FileSystemHandle {
 	kind: 'file' | 'directory'
 	name: string
-	queryPermission(descriptor?: FileSystemHandlePermissionDescriptor): Promise<PermissionState>
-	requestPermission(descriptor?: FileSystemHandlePermissionDescriptor): Promise<PermissionState>
+	queryPermission(
+		descriptor?: FileSystemHandlePermissionDescriptor,
+	): Promise<PermissionState>
+	requestPermission(
+		descriptor?: FileSystemHandlePermissionDescriptor,
+	): Promise<PermissionState>
 }
 
 interface FileSystemHandlePermissionDescriptor {
@@ -17,7 +21,9 @@ interface FileSystemHandlePermissionDescriptor {
 interface FileSystemFileHandle extends FileSystemHandle {
 	kind: 'file'
 	getFile(): Promise<File>
-	createWritable(options?: FileSystemCreateWritableOptions): Promise<FileSystemWritableFileStream>
+	createWritable(
+		options?: FileSystemCreateWritableOptions,
+	): Promise<FileSystemWritableFileStream>
 }
 
 interface FileSystemCreateWritableOptions {
@@ -39,8 +45,14 @@ interface WriteParams {
 
 interface FileSystemDirectoryHandle extends FileSystemHandle {
 	kind: 'directory'
-	getDirectoryHandle(name: string, options?: FileSystemGetDirectoryOptions): Promise<FileSystemDirectoryHandle>
-	getFileHandle(name: string, options?: FileSystemGetFileOptions): Promise<FileSystemFileHandle>
+	getDirectoryHandle(
+		name: string,
+		options?: FileSystemGetDirectoryOptions,
+	): Promise<FileSystemDirectoryHandle>
+	getFileHandle(
+		name: string,
+		options?: FileSystemGetFileOptions,
+	): Promise<FileSystemFileHandle>
 	removeEntry(name: string, options?: FileSystemRemoveOptions): Promise<void>
 	resolve(possibleDescendant: FileSystemHandle): Promise<string[] | null>
 	keys(): AsyncIterableIterator<string>
@@ -64,13 +76,26 @@ interface FileSystemRemoveOptions {
 interface DirectoryPickerOptions {
 	id?: string
 	mode?: 'read' | 'readwrite'
-	startIn?: 'desktop' | 'documents' | 'downloads' | 'music' | 'pictures' | 'videos' | FileSystemHandle
+	startIn?:
+		| 'desktop'
+		| 'documents'
+		| 'downloads'
+		| 'music'
+		| 'pictures'
+		| 'videos'
+		| FileSystemHandle
 }
 
 interface Window {
-	showDirectoryPicker(options?: DirectoryPickerOptions): Promise<FileSystemDirectoryHandle>
-	showOpenFilePicker(options?: OpenFilePickerOptions): Promise<FileSystemFileHandle[]>
-	showSaveFilePicker(options?: SaveFilePickerOptions): Promise<FileSystemFileHandle>
+	showDirectoryPicker(
+		options?: DirectoryPickerOptions,
+	): Promise<FileSystemDirectoryHandle>
+	showOpenFilePicker(
+		options?: OpenFilePickerOptions,
+	): Promise<FileSystemFileHandle[]>
+	showSaveFilePicker(
+		options?: SaveFilePickerOptions,
+	): Promise<FileSystemFileHandle>
 }
 
 interface OpenFilePickerOptions {

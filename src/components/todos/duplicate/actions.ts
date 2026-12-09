@@ -132,10 +132,7 @@ export async function mergeAllDuplicateClusters(
 		const duplicateIdentifiers = cluster.duplicateTodos.map(
 			duplicate => duplicate.todo.id,
 		)
-		await mergeDuplicateTodos(
-			cluster.canonicalTodo.id,
-			duplicateIdentifiers,
-		)
+		await mergeDuplicateTodos(cluster.canonicalTodo.id, duplicateIdentifiers)
 	}
 }
 

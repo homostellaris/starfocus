@@ -50,8 +50,8 @@ export default function Landing() {
 				</ol>
 				<p className="mx-auto max-w-prose font-sans font-medium">
 					Starfocus is not a todo list, it is a prioritisation engine which
-					ensures you are always spending your time &amp; energy on the next most
-					important thing.
+					ensures you are always spending your time &amp; energy on the next
+					most important thing.
 				</p>
 				<div className="space-y-4">
 					<Link
