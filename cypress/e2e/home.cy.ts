@@ -369,6 +369,12 @@ it('creates, moves to database, views in All, and completes todos', () => {
 	createTodo({ title: 'take the bins out' })
 	assertLists(['take the bins out'], [])
 
+	cy.db(async db => {
+		const todos = await db.todos.toArray()
+		expect(todos).to.have.length(1)
+		expect(todos[0].id).to.match(/^tds/)
+	})
+
 	cy.db(db =>
 		db.starRoles.bulkAdd([
 			{ title: 'Father', icon: { type: 'ionicon', name: 'maleSharp' } },
