@@ -2,7 +2,7 @@ import '@ionic/react/css/structure.css'
 import { IonApp, IonRouterOutlet, setupIonicReact } from '@ionic/react'
 import { StatusBar, Style } from '@capacitor/status-bar'
 import { IonReactRouter } from '@ionic/react-router'
-import { Redirect, Route } from 'react-router-dom'
+import { Redirect, Route, Switch } from 'react-router-dom'
 import Home from './pages/Home'
 import Constellation from './pages/Constellation'
 import Duplicates from './pages/Duplicates'
@@ -45,59 +45,61 @@ const App = () => {
 				<IonReactRouter>
 					<IonRouterOutlet id="main">
 						<ErrorBoundary>
-							<Route
-								exact
-								path="/"
-							>
-								<Redirect to="/home" />
-							</Route>
-							<Route
-								path="/constellation"
-								render={() => <Constellation />}
-							/>
-							<Route
-								path="/home"
-								render={() => <Home />}
-							/>
-							<Route
-								path="/duplicates"
-								render={() => <Duplicates />}
-							/>
-							<Route
-								path="/test"
-								render={() => <Test />}
-							/>
-							<Route
-								exact
-								path="/workbench"
-							>
-								<Redirect to="/dev/components/sync-status" />
-							</Route>
-							<Route
-								exact
-								path="/dev"
-								render={() => <DevHub />}
-							/>
-							<Route
-								exact
-								path="/dev/components"
-								render={() => <DevComponentsList />}
-							/>
-							<Route
-								path="/dev/components/:component"
-								render={() => <Workbench />}
-							/>
-							<Route
-								exact
-								path="/dev/theme"
-								render={() => <DevTheme />}
-							/>
-							<Route
-								render={params => {
-									console.warn('Rendering fallback route', params)
-									return <p>Fallback route</p>
-								}}
-							/>
+							<Switch>
+								<Route
+									exact
+									path="/"
+								>
+									<Redirect to="/home" />
+								</Route>
+								<Route
+									path="/constellation"
+									render={() => <Constellation />}
+								/>
+								<Route
+									path="/home"
+									render={() => <Home />}
+								/>
+								<Route
+									path="/duplicates"
+									render={() => <Duplicates />}
+								/>
+								<Route
+									path="/test"
+									render={() => <Test />}
+								/>
+								<Route
+									exact
+									path="/workbench"
+								>
+									<Redirect to="/dev/components/sync-status" />
+								</Route>
+								<Route
+									exact
+									path="/dev"
+									render={() => <DevHub />}
+								/>
+								<Route
+									exact
+									path="/dev/components"
+									render={() => <DevComponentsList />}
+								/>
+								<Route
+									path="/dev/components/:component"
+									render={() => <Workbench />}
+								/>
+								<Route
+									exact
+									path="/dev/theme"
+									render={() => <DevTheme />}
+								/>
+								<Route
+									render={params => {
+										console.warn('Rendering fallback route', params)
+										return <p>Fallback route</p>
+									}}
+								/>
+							</Switch>
 						</ErrorBoundary>
 					</IonRouterOutlet>
 				</IonReactRouter>
