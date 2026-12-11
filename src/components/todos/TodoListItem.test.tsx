@@ -1,10 +1,20 @@
 import { expect, it } from 'bun:test'
-import { IonCardHeader, IonCardTitle, IonRow } from '@ionic/react'
+import { IonCardHeader, IonCardTitle, IonIcon, IonRow } from '@ionic/react'
+import { sunnyOutline, sunnySharp } from 'ionicons/icons'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { StarRoleIcon } from '../common/StarRoleIcon'
 import type { StarRole } from '../db'
 import { DatabaseCards, TodoCard, TodoListItem } from './index'
+
+function renderIconAttribute(icon: string): string {
+	const markup = renderToStaticMarkup(<IonIcon icon={icon} />)
+	const match = markup.match(/icon="[^"]+"/)
+	return match?.[0] ?? ''
+}
+
+const sunnySharpIconAttribute = renderIconAttribute(sunnySharp)
+const sunnyOutlineIconAttribute = renderIconAttribute(sunnyOutline)
 
 function findElementByType(
 	node: React.ReactNode,
@@ -41,8 +51,8 @@ const engineerRole: StarRole = {
 	icon: { type: 'ionicon', name: 'rocketSharp' },
 }
 
-it('displays clear visual state and indicator when todo is picked for Today', () => {
-	const html = renderToStaticMarkup(
+it('displays picked visual state without a sun icon when todo is picked for Today', () => {
+	const normalHtml = renderToStaticMarkup(
 		<TodoListItem
 			isPickedForToday={true}
 			onClick={() => {}}
@@ -55,12 +65,35 @@ it('displays clear visual state and indicator when todo is picked for Today', ()
 		/>,
 	)
 
-	expect(html).toContain('data-picked-for-today="true"')
-	expect(html).toContain('data-testid="today-picked-indicator"')
-	expect(html).toContain('Launch orbital probe')
+	expect(normalHtml).toContain('data-picked-for-today="true"')
+	expect(normalHtml).not.toContain('data-testid="today-picked-indicator"')
+	expect(normalHtml).not.toContain('data-testid="today-unpicked-indicator"')
+	expect(normalHtml).not.toContain(sunnySharpIconAttribute)
+	expect(normalHtml).not.toContain(sunnyOutlineIconAttribute)
+	expect(normalHtml).toContain('Launch orbital probe')
+
+	const planningHtml = renderToStaticMarkup(
+		<TodoListItem
+			isPickedForToday={true}
+			isPlanningMode={true}
+			onClick={() => {}}
+			onCompletionChange={() => {}}
+			todo={{
+				id: 'todo-today-planning',
+				title: 'Launch orbital probe',
+				starPoints: 3,
+			}}
+		/>,
+	)
+
+	expect(planningHtml).toContain('data-picked-for-today="true"')
+	expect(planningHtml).not.toContain('data-testid="today-picked-indicator"')
+	expect(planningHtml).not.toContain('data-testid="today-unpicked-indicator"')
+	expect(planningHtml).not.toContain(sunnySharpIconAttribute)
+	expect(planningHtml).not.toContain(sunnyOutlineIconAttribute)
 })
 
-it('shows selectable Today indicator on unpicked items while planning mode is active', () => {
+it('does not render a sun icon on unpicked items while planning mode is active', () => {
 	const html = renderToStaticMarkup(
 		<TodoListItem
 			isPickedForToday={false}
@@ -75,11 +108,24 @@ it('shows selectable Today indicator on unpicked items while planning mode is ac
 	)
 
 	expect(html).toContain('data-picked-for-today="false"')
-	expect(html).toContain('data-testid="today-unpicked-indicator"')
+	expect(html).not.toContain('data-testid="today-unpicked-indicator"')
 	expect(html).not.toContain('data-testid="today-picked-indicator"')
+	expect(html).not.toContain(sunnySharpIconAttribute)
+	expect(html).not.toContain(sunnyOutlineIconAttribute)
 })
 
-it('shows Today selection state on TodoCard across planning and normal modes', () => {
+it('shows Today selection state without a sun icon on TodoCard across planning and normal modes', () => {
+	const pickedPlanningElement = TodoCard({
+		isPickedForToday: true,
+		isPlanningMode: true,
+		todo: {
+			id: 'card-picked',
+			title: 'Picked database card',
+			starPoints: 3,
+		},
+	})
+	expect(pickedPlanningElement.props.className).toContain('border-amber-400')
+
 	const pickedPlanningHtml = renderToStaticMarkup(
 		<TodoCard
 			isPickedForToday={true}
@@ -91,8 +137,15 @@ it('shows Today selection state on TodoCard across planning and normal modes', (
 			}}
 		/>,
 	)
-	expect(pickedPlanningHtml).toContain('data-testid="today-picked-indicator"')
 	expect(pickedPlanningHtml).toContain('data-picked-for-today="true"')
+	expect(pickedPlanningHtml).not.toContain(
+		'data-testid="today-picked-indicator"',
+	)
+	expect(pickedPlanningHtml).not.toContain(
+		'data-testid="today-unpicked-indicator"',
+	)
+	expect(pickedPlanningHtml).not.toContain(sunnySharpIconAttribute)
+	expect(pickedPlanningHtml).not.toContain(sunnyOutlineIconAttribute)
 
 	const pickedNormalHtml = renderToStaticMarkup(
 		<TodoCard
@@ -104,8 +157,13 @@ it('shows Today selection state on TodoCard across planning and normal modes', (
 			}}
 		/>,
 	)
-	expect(pickedNormalHtml).toContain('data-testid="today-picked-indicator"')
 	expect(pickedNormalHtml).toContain('data-picked-for-today="true"')
+	expect(pickedNormalHtml).not.toContain('data-testid="today-picked-indicator"')
+	expect(pickedNormalHtml).not.toContain(
+		'data-testid="today-unpicked-indicator"',
+	)
+	expect(pickedNormalHtml).not.toContain(sunnySharpIconAttribute)
+	expect(pickedNormalHtml).not.toContain(sunnyOutlineIconAttribute)
 
 	const planningHtml = renderToStaticMarkup(
 		<TodoCard
@@ -118,8 +176,11 @@ it('shows Today selection state on TodoCard across planning and normal modes', (
 			}}
 		/>,
 	)
-	expect(planningHtml).toContain('data-testid="today-unpicked-indicator"')
 	expect(planningHtml).toContain('data-picked-for-today="false"')
+	expect(planningHtml).not.toContain('data-testid="today-unpicked-indicator"')
+	expect(planningHtml).not.toContain('data-testid="today-picked-indicator"')
+	expect(planningHtml).not.toContain(sunnySharpIconAttribute)
+	expect(planningHtml).not.toContain(sunnyOutlineIconAttribute)
 
 	const normalTodo = {
 		id: 'card-2',
@@ -140,6 +201,8 @@ it('shows Today selection state on TodoCard across planning and normal modes', (
 	)
 	expect(normalHtml).not.toContain('data-testid="today-unpicked-indicator"')
 	expect(normalHtml).not.toContain('data-testid="today-picked-indicator"')
+	expect(normalHtml).not.toContain(sunnySharpIconAttribute)
+	expect(normalHtml).not.toContain(sunnyOutlineIconAttribute)
 	expect(normalHtml).not.toContain('data-star-points')
 	expect(normalHtml).not.toContain('min-w-[2ch]')
 	expect(normalHtml).not.toContain('me-4')
@@ -248,7 +311,7 @@ it('renders star points on the left and StarRoleIcon on the right in a single-li
 	)
 	expect(
 		React.Children.toArray(pickedPlanningTitle?.props.children),
-	).toHaveLength(4)
+	).toHaveLength(3)
 
 	const pickedPlanningHtml = renderToStaticMarkup(
 		<TodoCard
@@ -265,16 +328,20 @@ it('renders star points on the left and StarRoleIcon on the right in a single-li
 
 	expect(pickedPlanningHtml).toContain(expectedFatherIcon)
 	expect(pickedPlanningHtml).toContain('data-star-points="8"')
-	expect(pickedPlanningHtml).toContain('data-testid="today-picked-indicator"')
+	expect(pickedPlanningHtml).not.toContain(
+		'data-testid="today-picked-indicator"',
+	)
+	expect(pickedPlanningHtml).not.toContain(
+		'data-testid="today-unpicked-indicator"',
+	)
+	expect(pickedPlanningHtml).not.toContain(sunnySharpIconAttribute)
+	expect(pickedPlanningHtml).not.toContain(sunnyOutlineIconAttribute)
 	expect(pickedPlanningHtml.indexOf('>8<')).toBeLessThan(
 		pickedPlanningHtml.indexOf('Plan family trip'),
 	)
 	expect(pickedPlanningHtml.indexOf('Plan family trip')).toBeLessThan(
-		pickedPlanningHtml.indexOf('data-testid="today-picked-indicator"'),
+		pickedPlanningHtml.indexOf('data-class="star-role-icon"'),
 	)
-	expect(
-		pickedPlanningHtml.indexOf('data-testid="today-picked-indicator"'),
-	).toBeLessThan(pickedPlanningHtml.indexOf('data-class="star-role-icon"'))
 })
 
 it('renders StarRoleIcon on every DatabaseCards todo with a star role and wraps shrink-to-fit cards in both normal and planning modes', () => {
@@ -348,6 +415,12 @@ it('renders StarRoleIcon on every DatabaseCards todo with a star role and wraps 
 	expect(planningViewHtml).toContain('data-star-role="Father"')
 	expect(planningViewHtml).toContain('data-star-role="Engineer"')
 	expect(planningViewHtml.match(/data-class="star-role-icon"/g)).toHaveLength(2)
+	expect(planningViewHtml).not.toContain('data-testid="today-picked-indicator"')
+	expect(planningViewHtml).not.toContain(
+		'data-testid="today-unpicked-indicator"',
+	)
+	expect(planningViewHtml).not.toContain(sunnySharpIconAttribute)
+	expect(planningViewHtml).not.toContain(sunnyOutlineIconAttribute)
 })
 
 it('omits star points markup, zero, and reserved gaps when TodoCard has no points or no star role', () => {

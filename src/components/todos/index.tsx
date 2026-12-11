@@ -13,12 +13,7 @@ import {
 	isPlatform,
 } from '@ionic/react'
 import dayjs from 'dayjs'
-import {
-	calendarSharp,
-	sunnyOutline,
-	sunnySharp,
-	timeSharp,
-} from 'ionicons/icons'
+import { calendarSharp, timeSharp } from 'ionicons/icons'
 import {
 	type ComponentProps,
 	forwardRef,
@@ -54,7 +49,7 @@ export const TodoListItem = forwardRef<
 		starRole,
 		todo: { starPoints = 0, ...todo },
 		isPickedForToday = false,
-		isPlanningMode = false,
+		isPlanningMode: _isPlanningMode = false,
 		onCompletionChange,
 		onClick,
 		...props
@@ -133,26 +128,6 @@ export const TodoListItem = forwardRef<
 					)}
 					{children}
 				</div>
-				{(isPickedForToday || isPlanningMode) && (
-					<IonIcon
-						aria-label={
-							isPickedForToday ? 'Picked for Today' : 'Tap to pick for Today'
-						}
-						className={cn(isIos && 'ml-4')}
-						color={isPickedForToday ? 'warning' : 'medium'}
-						data-testid={
-							isPickedForToday
-								? 'today-picked-indicator'
-								: 'today-unpicked-indicator'
-						}
-						icon={isPickedForToday ? sunnySharp : sunnyOutline}
-						onClick={onClick}
-						slot="end"
-						title={
-							isPickedForToday ? 'Picked for Today' : 'Tap to pick for Today'
-						}
-					/>
-				)}
 				<SnoozeIcon
 					className={cn('ion-hide-sm-down', isIos && 'ml-4')}
 					slot="end"
@@ -187,7 +162,7 @@ export function TodoCard({
 	todo,
 	starRole,
 	isPickedForToday = false,
-	isPlanningMode = false,
+	isPlanningMode: _isPlanningMode = false,
 	className,
 	...props
 }: {
@@ -202,7 +177,6 @@ export function TodoCard({
 		todo.starPoints > 0
 			? todo.starPoints
 			: undefined
-	const showTodayIndicator = isPickedForToday || isPlanningMode
 
 	return (
 		<IonCard
@@ -235,24 +209,6 @@ export function TodoCard({
 					>
 						{todo.title}
 					</span>
-					{showTodayIndicator && (
-						<IonIcon
-							aria-label={
-								isPickedForToday ? 'Picked for Today' : 'Tap to pick for Today'
-							}
-							className="h-5 w-5 shrink-0"
-							color={isPickedForToday ? 'warning' : 'medium'}
-							data-testid={
-								isPickedForToday
-									? 'today-picked-indicator'
-									: 'today-unpicked-indicator'
-							}
-							icon={isPickedForToday ? sunnySharp : sunnyOutline}
-							title={
-								isPickedForToday ? 'Picked for Today' : 'Tap to pick for Today'
-							}
-						/>
-					)}
 					{starRole && (
 						<StarRoleIcon
 							className="h-5 w-5 shrink-0"
