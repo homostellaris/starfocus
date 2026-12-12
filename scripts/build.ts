@@ -40,6 +40,26 @@ async function runBuild() {
 	await generateDocsRegistry()
 	await rm(outputDirectory, { recursive: true, force: true })
 
+	const buildNodeEnvironment = process.env.NODE_ENV || 'production'
+	const stripDevOnlyModulesPlugin: import('bun').BunPlugin = {
+		name: 'strip-dev-only-modules',
+		setup(build) {
+			if (buildNodeEnvironment === 'development') return
+			build.onLoad(
+				{ filter: /\/src\/components\/dev\/seedDevData\.ts$/ },
+				() => ({
+					contents: `
+export function isDevelopmentEnvironment() { return false }
+export function assertDevelopmentSeedAllowed() { throw new Error('Dev data seeder is disabled in production builds.') }
+export async function seedDevData() { throw new Error('Dev data seeder is disabled in production builds.') }
+export async function clearLocalDatabase() { throw new Error('Dev data seeder is disabled in production builds.') }
+`,
+					loader: 'ts',
+				}),
+			)
+		},
+	}
+
 	const buildResult = await Bun.build({
 		entrypoints: [htmlEntrypoint],
 		outdir: outputDirectory,
@@ -50,6 +70,7 @@ async function runBuild() {
 		env: 'PUBLIC_*',
 		external: ['/*.svg', '/*.png', '/*.jpg', '/*.json'],
 		plugins: [
+			stripDevOnlyModulesPlugin,
 			tailwind,
 			mdx({
 				providerImportSource: '@mdx-js/react',

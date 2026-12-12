@@ -38,6 +38,28 @@ const App = () => {
 	useEffect(() => {
 		window.db = db
 		window.todoRepository = todoRepository
+		if (process.env.NODE_ENV === 'development') {
+			void import('./dev/seedDevData').then(
+				async ({
+					clearLocalDatabase,
+					isDevelopmentEnvironment,
+					seedDevData,
+				}) => {
+					if (!isDevelopmentEnvironment()) return
+					window.seedDevData = seedDevData
+					window.clearLocalDatabase = clearLocalDatabase
+
+					const searchParameters = new URLSearchParams(window.location.search)
+					if (searchParameters.get('seedDevData') === '1') {
+						await seedDevData()
+						searchParameters.delete('seedDevData')
+						const remainingSearch = searchParameters.toString()
+						const cleanUrl = `${window.location.pathname}${remainingSearch ? `?${remainingSearch}` : ''}${window.location.hash}`
+						window.history.replaceState({}, '', cleanUrl)
+					}
+				},
+			)
+		}
 	}, [])
 	return (
 		<HelpProvider>

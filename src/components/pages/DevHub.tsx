@@ -22,10 +22,54 @@ import {
 	syncSharp,
 	bookOutline,
 	sparklesSharp,
+	flaskSharp,
+	trashSharp,
 } from 'ionicons/icons'
+import { useState } from 'react'
 import { Header } from '../common/Header'
+import type { SeedDevDataSummary } from '../dev/seedDevData'
 
 export default function DevHub() {
+	const isLocalDevSeederEnabled = process.env.NODE_ENV === 'development'
+	const [isSeeding, setIsSeeding] = useState(false)
+	const [seedStatusMessage, setSeedStatusMessage] = useState<string | null>(
+		null,
+	)
+
+	const handleSeedDevData = async () => {
+		if (process.env.NODE_ENV !== 'development') return
+		setIsSeeding(true)
+		try {
+			const { seedDevData } = await import('../dev/seedDevData')
+			const summary: SeedDevDataSummary = await seedDevData()
+			setSeedStatusMessage(
+				`Seeded ${summary.starRolesCount} star roles and ${summary.todosCount} todos (${summary.todayCount} for Today, ${summary.completedCount} completed).`,
+			)
+		} catch (error) {
+			setSeedStatusMessage(
+				error instanceof Error ? error.message : 'Failed to seed dev data.',
+			)
+		} finally {
+			setIsSeeding(false)
+		}
+	}
+
+	const handleClearLocalData = async () => {
+		if (process.env.NODE_ENV !== 'development') return
+		setIsSeeding(true)
+		try {
+			const { clearLocalDatabase } = await import('../dev/seedDevData')
+			await clearLocalDatabase()
+			setSeedStatusMessage('Cleared local todos, star roles, and order tables.')
+		} catch (error) {
+			setSeedStatusMessage(
+				error instanceof Error ? error.message : 'Failed to clear local data.',
+			)
+		} finally {
+			setIsSeeding(false)
+		}
+	}
+
 	return (
 		<IonPage id="main-content">
 			<Header
@@ -83,6 +127,93 @@ export default function DevHub() {
 							</div>
 						</IonCardContent>
 					</IonCard>
+
+					{/* Demo Data Seeder Card */}
+					{isLocalDevSeederEnabled && (
+						<IonCard className="m-0 mb-8 border border-neutral-800 bg-neutral-900/90">
+							<IonCardHeader>
+								<div className="mb-2 flex items-center justify-between">
+									<div className="flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-400">
+										<IonIcon
+											icon={flaskSharp}
+											className="text-xl"
+										/>
+									</div>
+									<IonBadge color="success">Local IndexedDB</IonBadge>
+								</div>
+								<IonCardTitle className="text-lg font-bold text-white">
+									Dev Data Seeder
+								</IonCardTitle>
+								<IonCardSubtitle className="text-xs text-neutral-400">
+									Populate local Dexie with Star Roles, Wayfinder items, and
+									Today picks
+								</IonCardSubtitle>
+							</IonCardHeader>
+							<IonCardContent>
+								<p className="mb-4 text-sm text-neutral-300">
+									Seeds 5 ordered Star Roles across groups, unassigned tasks,
+									Today picks, and completed items for local development and
+									demos. Also callable via{' '}
+									<code className="rounded bg-neutral-800 px-1.5 py-0.5 text-xs text-emerald-300">
+										window.seedDevData()
+									</code>{' '}
+									or{' '}
+									<code className="rounded bg-neutral-800 px-1.5 py-0.5 text-xs text-emerald-300">
+										?seedDevData=1
+									</code>
+									.
+								</p>
+								<div className="flex flex-wrap items-center gap-2">
+									<IonButton
+										color="success"
+										disabled={isSeeding}
+										fill="solid"
+										onClick={handleSeedDevData}
+										size="small"
+									>
+										<IonIcon
+											slot="start"
+											icon={flaskSharp}
+										/>
+										Seed Dev Data
+									</IonButton>
+									<IonButton
+										color="danger"
+										disabled={isSeeding}
+										fill="outline"
+										onClick={handleClearLocalData}
+										size="small"
+									>
+										<IonIcon
+											slot="start"
+											icon={trashSharp}
+										/>
+										Clear Local Data
+									</IonButton>
+									<IonButton
+										color="primary"
+										fill="clear"
+										routerLink="/home"
+										size="small"
+									>
+										Open Home
+										<IonIcon
+											slot="end"
+											icon={arrowForwardSharp}
+										/>
+									</IonButton>
+								</div>
+								{seedStatusMessage && (
+									<p
+										className="mt-3 text-xs text-emerald-300"
+										data-testid="seed-status-message"
+									>
+										{seedStatusMessage}
+									</p>
+								)}
+							</IonCardContent>
+						</IonCard>
+					)}
 
 					{/* Primary Feature Sections */}
 					<div className="grid gap-6 md:grid-cols-2">

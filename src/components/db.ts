@@ -3,6 +3,7 @@ import Dexie, { Table } from 'dexie'
 import dexieCloud, { DexieCloudTable } from 'dexie-cloud-addon'
 import { assertValidDatabaseUrl } from '../databaseUrl'
 import { readEnvironment } from '../readEnvironment'
+import type { clearLocalDatabase, seedDevData } from './dev/seedDevData'
 import { TodoRepository } from './todos/repository'
 
 // Plain old todo
@@ -232,5 +233,7 @@ declare global {
 	interface Window {
 		db: DexieStarfocus
 		todoRepository: TodoRepository
+		seedDevData?: typeof seedDevData
+		clearLocalDatabase?: typeof clearLocalDatabase
 	}
 }
