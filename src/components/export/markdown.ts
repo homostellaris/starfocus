@@ -1,4 +1,7 @@
-import matter from 'gray-matter'
+import {
+	extractFrontMatterBody,
+	stringifyFrontMatter,
+} from './frontMatter'
 import { Todo, StarRole, StarRoleGroup, WayfinderOrder } from '../db'
 
 export interface TodoWithRelations extends Todo {
@@ -8,7 +11,7 @@ export interface TodoWithRelations extends Todo {
 
 export function todoToMarkdown(todo: TodoWithRelations): string {
 	const body = todo.noteInitialContent ? `\n${todo.noteInitialContent}\n` : ''
-	return matter.stringify(body, buildFrontMatterData(todo))
+	return stringifyFrontMatter(body, buildFrontMatterData(todo))
 }
 
 export function buildFrontMatterData(
@@ -43,13 +46,8 @@ export function updateFrontMatter(
 	existingContent: string,
 	todo: TodoWithRelations,
 ): string {
-	const body = extractBodyContent(existingContent)
-	return matter.stringify(body, buildFrontMatterData(todo))
-}
-
-function extractBodyContent(content: string): string {
-	const match = content.match(/^---\n[\s\S]*?\n---\n?([\s\S]*)/)
-	return match ? match[1] : ''
+	const body = extractFrontMatterBody(existingContent)
+	return stringifyFrontMatter(body, buildFrontMatterData(todo))
 }
 
 export function generateFilename(
@@ -108,7 +106,7 @@ export function createStarRoleFile(
 	}
 
 	const body = starRole.description ? `\n${starRole.description}\n` : ''
-	return matter.stringify(body, data)
+	return stringifyFrontMatter(body, data)
 }
 
 export function createManifest(

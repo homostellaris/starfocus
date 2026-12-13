@@ -1,4 +1,8 @@
-import matter from 'gray-matter'
+import {
+	extractFrontMatterBody,
+	parseFrontMatter,
+	stringifyFrontMatter,
+} from './frontMatter'
 
 export interface FileOperations {
 	readFile(filename: string): Promise<string | null>
@@ -61,8 +65,9 @@ export function meaningfulContentIsUnchanged(
 	newContent: string,
 ): boolean {
 	try {
-		const { content: existingBody, data: existingData } = matter(existing, {})
-		const { content: newBody, data: newData } = matter(newContent, {})
+		const { content: existingBody, data: existingData } =
+			parseFrontMatter(existing)
+		const { content: newBody, data: newData } = parseFrontMatter(newContent)
 		const { exportedAt: _a, ...existingMeaningful } = existingData
 		const { exportedAt: _b, ...newMeaningful } = newData
 		return (
@@ -98,7 +103,7 @@ export async function upsertTodoFiles(
 		if (!content) return
 
 		try {
-			const parsed = matter(content, {})
+			const parsed = parseFrontMatter(content)
 			const id = parsed.data?.id
 			if (typeof id === 'string') {
 				diskFilesByTodoId.set(id, { filename, body: parsed.content })
@@ -119,23 +124,14 @@ export async function upsertTodoFiles(
 		if (existingContent !== null) {
 			let existingData: Record<string, unknown> = {}
 			try {
-				// Pass {} to bypass gray-matter's module-level cache. When a
-				// parse previously threw (duplicate YAML keys), the cache stores
-				// an incomplete entry that is returned on subsequent calls
-				// without throwing, leaving data={} and content=<full input>.
-				// Bypassing the cache ensures we always get a real throw for
-				// corrupt content so the catch block runs correctly.
-				const parsed = matter(existingContent, {})
+				const parsed = parseFrontMatter(existingContent)
 				existingData = parsed.data
 			} catch {
 				// Invalid YAML (e.g. duplicate keys from a partial overwrite).
 				// existingData stays as {} — the comparison below will differ
 				// from the current todo data, triggering a corrective write.
 			}
-			// Always extract body via regex rather than relying on matter().content,
-			// which may be the full raw input when a stale cache entry is returned.
-			const match = existingContent.match(/^---\n[\s\S]*?\n---\n?([\s\S]*)/)
-			const body = match ? match[1] : ''
+			const body = extractFrontMatterBody(existingContent)
 			const { exportedAt: _a, ...existingMeaningful } = existingData
 			const { exportedAt: _b, ...newMeaningful } = todo.frontMatterData
 
@@ -145,7 +141,7 @@ export async function upsertTodoFiles(
 				continue
 			}
 
-			const updatedContent = matter.stringify(body, todo.frontMatterData)
+			const updatedContent = stringifyFrontMatter(body, todo.frontMatterData)
 			const success = await ops.writeFile(todo.filename, updatedContent)
 			if (success) {
 				updated++
@@ -161,7 +157,10 @@ export async function upsertTodoFiles(
 			if (!deleteSuccess) {
 				failed++
 			}
-			const content = matter.stringify(renamedFile.body, todo.frontMatterData)
+			const content = stringifyFrontMatter(
+				renamedFile.body,
+				todo.frontMatterData,
+			)
 			const success = await ops.writeFile(todo.filename, content)
 			if (success) {
 				created++

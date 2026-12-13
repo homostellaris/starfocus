@@ -6,7 +6,7 @@ import {
 	afterEach,
 	setSystemTime,
 } from 'bun:test'
-import matter from 'gray-matter'
+import { stringifyFrontMatter } from './frontMatter'
 import {
 	upsertTodoFiles,
 	writeFileIfChanged,
@@ -56,7 +56,7 @@ function makeTodoFile(overrides: Partial<TodoFile> = {}): TodoFile {
 	return {
 		todoId,
 		filename: overrides.filename ?? 'buy-groceries_todo-1.md',
-		content: overrides.content ?? matter.stringify('', frontMatterData),
+		content: overrides.content ?? stringifyFrontMatter('', frontMatterData),
 		frontMatterData,
 		...overrides,
 	}
@@ -274,7 +274,7 @@ describe('updating files', () => {
 	})
 
 	test('skips write when only exportedAt changes', async () => {
-		const existingContent = matter.stringify('My notes', {
+		const existingContent = stringifyFrontMatter('My notes', {
 			id: 'todo-1',
 			title: 'Buy groceries',
 			starPoints: 3,
@@ -407,7 +407,7 @@ describe('renames', () => {
 describe('writeFileIfChanged', () => {
 	test('writes when file does not exist', async () => {
 		const ops = createInMemoryFileOps()
-		const content = matter.stringify('body', {
+		const content = stringifyFrontMatter('body', {
 			id: 'x',
 			exportedAt: '2025-06-15T12:00:00.000Z',
 		})
@@ -419,12 +419,12 @@ describe('writeFileIfChanged', () => {
 	})
 
 	test('writes when content has meaningfully changed', async () => {
-		const oldContent = matter.stringify('body', {
+		const oldContent = stringifyFrontMatter('body', {
 			title: 'Old',
 			exportedAt: '2025-01-01T00:00:00.000Z',
 		})
 		const ops = createInMemoryFileOps({ 'order.md': oldContent })
-		const newContent = matter.stringify('body', {
+		const newContent = stringifyFrontMatter('body', {
 			title: 'New',
 			exportedAt: '2025-06-15T12:00:00.000Z',
 		})
@@ -436,12 +436,12 @@ describe('writeFileIfChanged', () => {
 	})
 
 	test('skips write when only exportedAt differs', async () => {
-		const oldContent = matter.stringify('body', {
+		const oldContent = stringifyFrontMatter('body', {
 			title: 'Same',
 			exportedAt: '2025-01-01T00:00:00.000Z',
 		})
 		const ops = createInMemoryFileOps({ 'order.md': oldContent })
-		const newContent = matter.stringify('body', {
+		const newContent = stringifyFrontMatter('body', {
 			title: 'Same',
 			exportedAt: '2025-06-15T12:00:00.000Z',
 		})
