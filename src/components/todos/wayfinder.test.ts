@@ -121,10 +121,37 @@ it('identifies whether an item is picked for todayDate', () => {
 	expect(isPickedForToday({ pickedDate: '2026-11-29' }, '2026-11-29')).toBe(
 		true,
 	)
+	expect(isPickedForToday({ pickedDate: '2026-11-30' }, '2026-11-29')).toBe(
+		false,
+	)
 	expect(isPickedForToday({ pickedDate: '2026-11-28' }, '2026-11-29')).toBe(
 		false,
 	)
 	expect(isPickedForToday({}, '2026-11-29')).toBe(false)
+})
+
+it('excludes items with a future pickedDate from Today', () => {
+	const items: WayfinderTodoListItem[] = [
+		createWayfinderItem('same-day-todo', {
+			order: 'a',
+			pickedDate: '2026-11-29',
+			todayOrder: 'a',
+		}),
+		createWayfinderItem('future-date-todo', {
+			order: 'b',
+			pickedDate: '2026-11-30',
+			todayOrder: 'b',
+		}),
+		createWayfinderItem('yesterday-todo', {
+			order: 'c',
+			pickedDate: '2026-11-28',
+			todayOrder: 'c',
+		}),
+	]
+
+	const todayItems = selectTodayWayfinderItems(items, '2026-11-29')
+
+	expect(todayItems.map(item => item.id)).toEqual(['same-day-todo'])
 })
 
 it('selects only unfinished items picked for todayDate ordered by todayOrder falling back to role order', () => {
@@ -703,17 +730,16 @@ it('skips todos whose order entries are misaligned by todo id', () => {
 	expect(todayResult).toEqual([])
 })
 
-it('indexes every active todo by identifier when there are no orphaned entries', () => {
+it('indexes every active todo by identifier', () => {
 	const result = indexActiveTodosById(
 		['first', 'second'],
 		[createTodo('first'), createTodo('second')],
 	)
 
-	expect(result.hasOrphanedEntries).toBe(false)
-	expect(Array.from(result.todoById.keys())).toEqual(['first', 'second'])
+	expect(Array.from(result.keys())).toEqual(['first', 'second'])
 })
 
-it('keeps indexing todos that come after an orphaned entry', () => {
+it('skips missing and completed todos while indexing the rest', () => {
 	const result = indexActiveTodosById(
 		['missing', 'completed', 'active'],
 		[
@@ -723,13 +749,11 @@ it('keeps indexing todos that come after an orphaned entry', () => {
 		],
 	)
 
-	expect(result.hasOrphanedEntries).toBe(true)
-	expect(Array.from(result.todoById.keys())).toEqual(['active'])
+	expect(Array.from(result.keys())).toEqual(['active'])
 })
 
 it('returns an empty index for empty inputs', () => {
 	const result = indexActiveTodosById([], [])
 
-	expect(result.hasOrphanedEntries).toBe(false)
-	expect(result.todoById.size).toBe(0)
+	expect(result.size).toBe(0)
 })

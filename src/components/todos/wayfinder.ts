@@ -306,19 +306,15 @@ export function attachTodayMetadata(
 export function indexActiveTodosById(
 	todoIds: string[],
 	todos: (Todo | undefined)[],
-): { todoById: Map<string, Todo>; hasOrphanedEntries: boolean } {
+): Map<string, Todo> {
 	const todoById = new Map<string, Todo>()
-	let hasOrphanedEntries = false
 
 	todos.forEach((todo, index) => {
-		if (todo === undefined || todo.completedAt) {
-			hasOrphanedEntries = true
-			return
-		}
+		if (todo === undefined || todo.completedAt) return
 		todoById.set(todoIds[index], todo)
 	})
 
-	return { todoById, hasOrphanedEntries }
+	return todoById
 }
 
 function filterAndAttachOrderItems(

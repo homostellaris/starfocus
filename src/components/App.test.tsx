@@ -4,6 +4,7 @@ import Dexie from 'dexie'
 import App from './App'
 import { db, Todo } from './db'
 import todoRepository from './todos/repository'
+import { formatLocalCalendarDate } from './todos/wayfinder'
 
 const activeSpies: Array<{ mockRestore: () => void }> = []
 const originalIndexedDatabase = Dexie.dependencies.indexedDB
@@ -18,13 +19,17 @@ afterEach(() => {
 
 function stubDatabase(databaseTodos: Todo[] = []) {
 	Dexie.dependencies.indexedDB = {} as IDBFactory
+	const pruneWayfinderSpy = spyOn(
+		todoRepository,
+		'pruneOrphanedWayfinderEntries',
+	).mockResolvedValue([])
+	const pruneTodaySpy = spyOn(
+		todoRepository,
+		'pruneOrphanedTodayEntries',
+	).mockResolvedValue([])
 	activeSpies.push(
-		spyOn(todoRepository, 'pruneOrphanedWayfinderEntries').mockResolvedValue(
-			undefined as any,
-		),
-		spyOn(todoRepository, 'pruneOrphanedTodayEntries').mockResolvedValue(
-			undefined as any,
-		),
+		pruneWayfinderSpy,
+		pruneTodaySpy,
 		spyOn(db.starRoles, 'toArray').mockResolvedValue([]),
 		spyOn(db.starRoleGroups, 'toArray').mockResolvedValue([]),
 		spyOn(db.starRolesOrder, 'toArray').mockResolvedValue([]),
@@ -73,6 +78,7 @@ function stubDatabase(databaseTodos: Todo[] = []) {
 		} as any),
 		spyOn(db.settings, 'get').mockResolvedValue(undefined),
 	)
+	return { pruneWayfinderSpy, pruneTodaySpy }
 }
 
 function renderAppAt(pathname: string) {
@@ -149,6 +155,96 @@ it('does not render Fallback route when Home is in planning mode and supports pl
 		'Rendering fallback route',
 		expect.anything(),
 	)
+})
+
+it('does not delete a todayOrder row during a signed-in pull when its todo has not arrived yet', async () => {
+	const { pruneWayfinderSpy, pruneTodaySpy } = stubDatabase()
+	const todayBulkDeleteSpy = spyOn(
+		db.todayOrder,
+		'bulkDelete',
+	).mockResolvedValue(undefined)
+	const wayfinderBulkDeleteSpy = spyOn(
+		db.wayfinderOrder,
+		'bulkDelete',
+	).mockResolvedValue(undefined)
+	const todayDate = formatLocalCalendarDate()
+	const pendingTodayEntry = {
+		todoId: 'todo-not-arrived-yet',
+		pickedDate: todayDate,
+		todayOrder: 'n',
+	}
+	activeSpies.push(
+		todayBulkDeleteSpy,
+		wayfinderBulkDeleteSpy,
+		spyOn(db.todayOrder, 'toArray').mockResolvedValue([pendingTodayEntry]),
+		spyOn(db.todayOrder, 'where').mockReturnValue({
+			equals: () => ({
+				toArray: async () => [pendingTodayEntry],
+			}),
+		} as any),
+		spyOn(db.todos, 'bulkGet').mockResolvedValue([undefined]),
+	)
+
+	const { container } = renderAppAt('/home')
+
+	await waitFor(() => {
+		expect(container.querySelector('#log-and-wayfinder')).not.toBeNull()
+	})
+	await new Promise(resolve => setTimeout(resolve, 25))
+
+	expect(pruneTodaySpy).not.toHaveBeenCalled()
+	expect(pruneWayfinderSpy).not.toHaveBeenCalled()
+	expect(todayBulkDeleteSpy).not.toHaveBeenCalled()
+	expect(wayfinderBulkDeleteSpy).not.toHaveBeenCalled()
+})
+
+it('does not display a todo with a future pickedDate on Today', async () => {
+	stubDatabase()
+	const todayDate = formatLocalCalendarDate()
+	const tomorrow = new Date()
+	tomorrow.setDate(tomorrow.getDate() + 1)
+	const tomorrowDate = formatLocalCalendarDate(tomorrow)
+	const todayTodo: Todo = {
+		id: 'todo-today-pick',
+		title: 'Planned for today',
+		starRole: 'role-work',
+	}
+	const futureTodo: Todo = {
+		id: 'todo-future-pick',
+		title: 'Planned for tomorrow',
+		starRole: 'role-work',
+	}
+	const todosById = new Map<string, Todo>([
+		[todayTodo.id, todayTodo],
+		[futureTodo.id, futureTodo],
+	])
+	activeSpies.push(
+		spyOn(db.todayOrder, 'toArray').mockResolvedValue([
+			{
+				todoId: todayTodo.id,
+				pickedDate: todayDate,
+				todayOrder: 'a',
+			},
+			{
+				todoId: futureTodo.id,
+				pickedDate: tomorrowDate,
+				todayOrder: 'n',
+			},
+		]),
+		spyOn(db.todos, 'bulkGet').mockImplementation((async (
+			identifiers: string[],
+		) => identifiers.map(identifier => todosById.get(identifier))) as any),
+	)
+
+	const { container } = renderAppAt('/home')
+
+	await waitFor(() => {
+		const titles = Array.from(
+			container.querySelectorAll('#wayfinder [data-class="title"]'),
+		).map(element => element.textContent)
+		expect(titles).toContain('Planned for today')
+		expect(titles).not.toContain('Planned for tomorrow')
+	})
 })
 
 it('redirects / to /home without rendering the fallback route', async () => {

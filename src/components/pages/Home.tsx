@@ -277,15 +277,6 @@ export const TodoLists = ({
 		}
 	}, [asteroidFieldCount])
 
-	useEffect(() => {
-		todoRepository.pruneOrphanedWayfinderEntries().catch(error => {
-			console.error('Failed to prune orphaned wayfinder entries:', error)
-		})
-		todoRepository.pruneOrphanedTodayEntries().catch(error => {
-			console.error('Failed to prune orphaned today entries:', error)
-		})
-	}, [])
-
 	const data = useLiveQuery<{
 		activeTodayDate: string
 		log: LogTodoListItem[]
@@ -356,20 +347,7 @@ export const TodoLists = ({
 			db.todos.bulkGet(allOrderTodoIds),
 			db.visits.where('todoId').anyOf(allOrderTodoIds).toArray(),
 		]).then(([orderTodos, visits]) => {
-			const { todoById, hasOrphanedEntries } = indexActiveTodosById(
-				allOrderTodoIds,
-				orderTodos,
-			)
-			if (hasOrphanedEntries) {
-				setTimeout(() => {
-					todoRepository.pruneOrphanedWayfinderEntries().catch(error => {
-						console.error('Failed to prune orphaned wayfinder entries:', error)
-					})
-					todoRepository.pruneOrphanedTodayEntries().catch(error => {
-						console.error('Failed to prune orphaned today entries:', error)
-					})
-				}, 0)
-			}
+			const todoById = indexActiveTodosById(allOrderTodoIds, orderTodos)
 
 			const wayfinderTodos = wayfinderTodoIds.map(id => todoById.get(id))
 			const todayTodos = todayTodoIds.map(id => todoById.get(id))
