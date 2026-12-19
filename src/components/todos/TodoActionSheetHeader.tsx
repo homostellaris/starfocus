@@ -1,14 +1,14 @@
 'use client'
 
 import React from 'react'
-import PlanetAsset from '../assets/PlanetAsset'
+import PlanetAsset from '../visuals/PlanetCanvas'
 import { cn } from '../common/cn'
 import { StarRoleIcon } from '../common/StarRoleIcon'
-import starScale from '../common/starScale'
 import type { StarRole, Todo } from '../db'
 import {
 	getActiveStarPointsThemeId,
-	STAR_POINTS_THEMES,
+	getStarPointsTheme,
+	snapToStarPointTier,
 	StarPointsThemeId,
 } from '../theme/starPointsThemes'
 
@@ -24,21 +24,17 @@ export function TodoActionSheetHeader({
 	themeId,
 }: TodoActionSheetHeaderProps) {
 	const resolvedThemeId = themeId ?? getActiveStarPointsThemeId()
-	const theme = STAR_POINTS_THEMES[resolvedThemeId]
+	const theme = getStarPointsTheme(resolvedThemeId)
 	const starPoints =
 		typeof todo.starPoints === 'number' && Number.isFinite(todo.starPoints)
 			? Math.max(0, Math.round(todo.starPoints))
 			: 0
 
-	const customPointColor =
-		starPoints > 0 && starPoints in theme.starColors
-			? theme.starColors[starPoints as keyof typeof theme.starColors]
-			: undefined
+	const snappedTier = starPoints > 0 ? snapToStarPointTier(starPoints) : undefined
 
-	const starScaleClass =
-		starPoints in starScale
-			? starScale[starPoints as keyof typeof starScale]?.textColor
-			: 'text-neutral-400'
+	const customPointColor = snappedTier
+		? theme.starColors[snappedTier]
+		: undefined
 
 	return (
 		<div
@@ -59,7 +55,7 @@ export function TodoActionSheetHeader({
 				data-testid="todo-action-sheet-star-points"
 				className={cn(
 					'!font-mono shrink-0 min-w-[2ch] text-base font-semibold',
-					starScaleClass,
+					!customPointColor && 'text-neutral-400',
 				)}
 				style={customPointColor ? { color: customPointColor } : undefined}
 			>

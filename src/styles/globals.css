@@ -317,34 +317,6 @@ vercel-live-feedback {
 	padding: 14px 16px 10px 16px !important;
 }
 
-.starship-customizer-popover::part(content) {
-	max-height: 88vh;
-	overflow-y: auto !important;
-	-webkit-overflow-scrolling: touch;
-}
-
-@keyframes marquee {
-	0% {
-		transform: translateX(0%);
-	}
-	100% {
-		transform: translateX(-50%);
-	}
-}
-
-.animate-marquee {
-	display: flex;
-	width: max-content;
-	animation: marquee 24s linear infinite;
-	will-change: transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.animate-marquee {
-		animation: none;
-	}
-}
-
 @keyframes starship-idle-hum {
 	0%, 100% {
 		filter: drop-shadow(0 0 3px rgba(56, 189, 248, 0.45)) drop-shadow(0 3px 6px rgba(56, 189, 248, 0.2));
@@ -381,53 +353,10 @@ vercel-live-feedback {
 	color: #10b981;
 }
 
-@keyframes celestial-halo-breathe {
-	0%, 100% {
-		opacity: 0.35;
-		transform: scale(1);
-	}
-	50% {
-		opacity: 0.72;
-		transform: scale(1.08);
-	}
-}
-
-.celestial-aura {
-	animation: celestial-halo-breathe 4.2s ease-in-out infinite;
-	will-change: opacity, transform;
-}
-
-@keyframes sparkle-twinkle {
-	0%, 100% {
-		opacity: 0;
-		transform: scale(0.2) rotate(0deg);
-	}
-	50% {
-		opacity: 0.95;
-		transform: scale(1) rotate(45deg);
-	}
-}
-
-.sparkle-1 {
-	animation: sparkle-twinkle 2.9s ease-in-out infinite 0.3s;
-}
-
-.sparkle-2 {
-	animation: sparkle-twinkle 3.5s ease-in-out infinite 1.5s;
-}
-
-.sparkle-3 {
-	animation: sparkle-twinkle 3.2s ease-in-out infinite 0.8s;
-}
-
 @media (prefers-reduced-motion: reduce) {
 	.starship-idle-glow,
 	.nav-strobe-port,
-	.nav-strobe-starboard,
-	.celestial-aura,
-	.sparkle-1,
-	.sparkle-2,
-	.sparkle-3 {
+	.nav-strobe-starboard {
 		animation: none;
 	}
 }

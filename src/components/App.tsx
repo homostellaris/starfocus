@@ -14,14 +14,17 @@ import DevHub from './pages/DevHub'
 import DevComponentsList from './pages/DevComponentsList'
 import DevTheme from './pages/DevTheme'
 import DevThemeBuilder from './pages/DevThemeBuilder'
+import DevTransitions from './pages/DevTransitions'
 import { db } from './db'
 import { useEffect } from 'react'
 import todoRepository from './todos/repository'
 import { HelpProvider } from './common/HelpContext'
+import { useLoadoutSync } from './starship/customization'
 import { applyStarPointsThemeToDocument } from './theme/starPointsThemes'
 
 const isCypressEnvironment =
-	typeof window !== 'undefined' && Boolean((window as any).Cypress)
+	typeof window !== 'undefined' &&
+	Boolean((window as Window & { Cypress?: unknown }).Cypress)
 
 setupIonicReact({
 	animated: !isCypressEnvironment,
@@ -38,6 +41,8 @@ window
 	})
 
 const App = () => {
+	useLoadoutSync()
+
 	useEffect(() => {
 		window.db = db
 		window.todoRepository = todoRepository
@@ -140,6 +145,11 @@ const App = () => {
 								>
 									<Redirect to="/dev/themes/builder" />
 								</Route>
+								<Route
+									exact
+									path="/dev/transitions"
+									render={() => <DevTransitions />}
+								/>
 								<Route
 									exact
 									path="/dev/assets"

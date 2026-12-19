@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { getStarPointsTheme } from '../theme/starPointsThemes'
 import {
 	SHIP_ARCHETYPE_IDS,
 	SHIP_COLOR_PALETTES,
@@ -7,12 +8,13 @@ import {
 	applyRgbMaskPalette,
 	assembleShipLayers,
 	bakeStarshipBitmap,
+	resolveShipArchetypeId,
 	resolveShipLoadout,
-} from './shipAssembler'
-import ModularStarship from './ModularStarship'
+} from './ships'
+import ModularStarship from './StarshipCanvas'
 
-test('resolveShipLoadout, assembleShipLayers, and bakeStarshipBitmap support all 5 whole starship models and 5 skins at 128x128 pixel-shader resolution', () => {
-	expect(SHIP_ARCHETYPE_IDS.length).toBe(5)
+test('resolveShipLoadout, assembleShipLayers, and bakeStarshipBitmap support all 8 distinct starship models and 5 skins at 128x128 pixel-shader resolution', () => {
+	expect(SHIP_ARCHETYPE_IDS.length).toBe(8)
 	expect(SHIP_COLOR_PALETTES.length).toBe(5)
 	expect(STARSHIP_BITMAP_RESOLUTION).toBe(128)
 
@@ -109,6 +111,73 @@ test('ModularStarship component renders 128x128 pixel-shader canvas with whole s
 	expect(element.props['data-recoil-offset']).toBe(2)
 })
 
+test('bakeStarshipBitmap shifts primary and accent RGB colors significantly across themes for all 8 starship archetypes', () => {
+	const redshiftPalette = getStarPointsTheme('redshift').shipPalette
+	const abyssPalette = getStarPointsTheme('bioluminescent_abyss').shipPalette
+	const solarForgePalette = getStarPointsTheme('solar_forge').shipPalette
+
+	const computeMeanVisibleColorDelta = (
+		firstBuffer: Uint8ClampedArray,
+		secondBuffer: Uint8ClampedArray
+	): number => {
+		let totalChannelDelta = 0
+		let visiblePixelCount = 0
+
+		for (let offset = 0; offset < firstBuffer.length; offset += 4) {
+			if (firstBuffer[offset + 3] === 0 && secondBuffer[offset + 3] === 0) {
+				continue
+			}
+
+			visiblePixelCount += 1
+			totalChannelDelta +=
+				Math.abs(firstBuffer[offset] - secondBuffer[offset]) +
+				Math.abs(firstBuffer[offset + 1] - secondBuffer[offset + 1]) +
+				Math.abs(firstBuffer[offset + 2] - secondBuffer[offset + 2])
+		}
+
+		return visiblePixelCount > 0 ? totalChannelDelta / visiblePixelCount : 0
+	}
+
+	for (const archetypeIdentifier of SHIP_ARCHETYPE_IDS) {
+		const redshiftBitmap = bakeStarshipBitmap(
+			resolveShipLoadout({
+				hullArchetype: archetypeIdentifier,
+				palette: redshiftPalette,
+			}),
+			{ thrusterFrame: 1 }
+		)
+		const abyssBitmap = bakeStarshipBitmap(
+			resolveShipLoadout({
+				hullArchetype: archetypeIdentifier,
+				palette: abyssPalette,
+			}),
+			{ thrusterFrame: 1 }
+		)
+		const solarForgeBitmap = bakeStarshipBitmap(
+			resolveShipLoadout({
+				hullArchetype: archetypeIdentifier,
+				palette: solarForgePalette,
+			}),
+			{ thrusterFrame: 1 }
+		)
+
+		expect(redshiftBitmap.cacheKey).not.toBe(abyssBitmap.cacheKey)
+		expect(abyssBitmap.cacheKey).not.toBe(solarForgeBitmap.cacheKey)
+
+		const redshiftToAbyssDelta = computeMeanVisibleColorDelta(
+			redshiftBitmap.pixelBuffer,
+			abyssBitmap.pixelBuffer
+		)
+		const abyssToSolarDelta = computeMeanVisibleColorDelta(
+			abyssBitmap.pixelBuffer,
+			solarForgeBitmap.pixelBuffer
+		)
+
+		expect(redshiftToAbyssDelta).toBeGreaterThan(40)
+		expect(abyssToSolarDelta).toBeGreaterThan(40)
+	}
+})
+
 test('resolveShipLoadout falls back to interceptor_vanguard_mk1 defaults when partial fields are omitted', () => {
 	const defaultLoadout = resolveShipLoadout(undefined)
 	expect(defaultLoadout.hullArchetype).toBe('interceptor_vanguard_mk1')
@@ -146,4 +215,30 @@ test('assembleShipLayers and resolveShipLoadout sanitize out-of-range recoil off
 
 	expect(negativeHardpoint.offsetY).toBe(restingHardpoint.offsetY)
 	expect(excessiveHardpoint.offsetY).toBe(restingHardpoint.offsetY + 6)
+
+	const malformedPaletteLoadout = resolveShipLoadout({
+		palette: {
+			hullPrimary: undefined as any,
+			cockpitGlow: 'not-a-hex',
+		} as any,
+	})
+	expect(() => bakeStarshipBitmap(malformedPaletteLoadout)).not.toThrow()
+})
+
+test('resolveShipArchetypeId maps retired ship aliases and falls back to default', () => {
+	const retiredAliases = {
+		deprecated_freighter: 'hauler_atlas_mk1' as const,
+	}
+	expect(resolveShipArchetypeId('seraph_needle_mk1', retiredAliases)).toBe(
+		'seraph_needle_mk1',
+	)
+	expect(resolveShipArchetypeId('deprecated_freighter', retiredAliases)).toBe(
+		'hauler_atlas_mk1',
+	)
+	expect(resolveShipArchetypeId('unknown_hull', retiredAliases)).toBe(
+		'interceptor_vanguard_mk1',
+	)
+	expect(resolveShipArchetypeId(null, retiredAliases)).toBe(
+		'interceptor_vanguard_mk1',
+	)
 })

@@ -646,6 +646,54 @@ test('still fades out the overlay when haptic or analytics feedback throws', () 
 	consoleErrorSpy.mockRestore()
 })
 
+test('advances starfield parallax monotonically across committed swipes without jumping back and syncs content fade', () => {
+	const harness = createControllerHarness()
+
+	harness.performHorizontalSwipe({ deltaX: -140 })
+	const midCommitState = harness.getLatestOverlayState()
+	expect(midCommitState.parallaxUnits).toBeGreaterThan(0)
+	expect(midCommitState.contentOpacity).toBe(0)
+
+	harness.advanceTime(COMMIT_ANIMATION_DURATION_MILLISECONDS)
+	expect(harness.getLatestOverlayState().parallaxUnits).toBeCloseTo(1, 5)
+	expect(harness.getLatestOverlayState().contentOpacity).toBe(0)
+
+	harness.advanceTime(LOCK_HOLD_DURATION_MILLISECONDS)
+	harness.advanceTime(FADE_OUT_DURATION_MILLISECONDS / 2)
+	const midFadeOutState = harness.getLatestOverlayState()
+	expect(midFadeOutState.parallaxUnits).toBeCloseTo(1, 5)
+	expect(midFadeOutState.contentOpacity).toBeGreaterThan(0)
+	expect(midFadeOutState.contentOpacity).toBeLessThan(1)
+
+	harness.advanceTime(FADE_OUT_DURATION_MILLISECONDS)
+	const settledState = harness.getLatestOverlayState()
+	expect(settledState.isVisible).toBe(false)
+	expect(settledState.phase).toBe('idle')
+	expect(settledState.parallaxUnits).toBeCloseTo(1, 5)
+	expect(settledState.contentOpacity).toBe(1)
+
+	harness.performHorizontalSwipe({ deltaX: -140 })
+	harness.advanceTime(COMMIT_ANIMATION_DURATION_MILLISECONDS)
+	harness.advanceTime(LOCK_HOLD_DURATION_MILLISECONDS)
+	harness.advanceTime(FADE_OUT_DURATION_MILLISECONDS * 2)
+	expect(harness.getLatestOverlayState().parallaxUnits).toBeCloseTo(2, 5)
+	expect(harness.getLatestOverlayState().contentOpacity).toBe(1)
+})
+
+test('restores starfield parallax and content opacity cleanly when a swipe cancels', () => {
+	const harness = createControllerHarness()
+
+	harness.performHorizontalSwipe({ deltaX: -20 })
+	expect(harness.getLatestOverlayState().phase).toBe('cancelling')
+	expect(harness.getLatestOverlayState().parallaxUnits).toBeGreaterThan(0)
+
+	harness.advanceTime(COMMIT_ANIMATION_DURATION_MILLISECONDS * 2)
+	const settledState = harness.getLatestOverlayState()
+	expect(settledState.isVisible).toBe(false)
+	expect(settledState.parallaxUnits).toBeCloseTo(0, 5)
+	expect(settledState.contentOpacity).toBe(1)
+})
+
 test('recovers to a clean idle state when applying the role selection throws mid-gesture', () => {
 	const consoleErrorSpy = spyOn(console, 'error').mockImplementation(() => {})
 	const harness = createControllerHarness({ throwOnApply: true })

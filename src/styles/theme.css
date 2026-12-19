@@ -44,6 +44,7 @@
 	--star-13: #fef08a;
 }
 
+:root {
 	--ion-color-primary: var(--color-blue-400);
 	--ion-color-primary-rgb: 96, 165, 250;
 	--ion-color-primary-contrast: #000000;

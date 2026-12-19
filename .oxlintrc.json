@@ -10,6 +10,7 @@
 	],
 	"rules": {
 		"react/react-in-jsx-scope": "off",
+		"react/only-export-components": ["warn", { "allowConstantExport": true }],
 		"typescript/no-explicit-any": "off",
 		"no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }]
 	}

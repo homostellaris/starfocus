@@ -1,5 +1,6 @@
 import { expect, it } from 'bun:test'
-import { IonCardHeader, IonCardTitle, IonIcon, IonRow } from '@ionic/react'
+import { IonIcon } from '@ionic/react'
+import { render } from '@testing-library/react'
 import { sunnyOutline, sunnySharp } from 'ionicons/icons'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -15,29 +16,6 @@ function renderIconAttribute(icon: string): string {
 
 const sunnySharpIconAttribute = renderIconAttribute(sunnySharp)
 const sunnyOutlineIconAttribute = renderIconAttribute(sunnyOutline)
-
-function findElementByType(
-	node: React.ReactNode,
-	targetType: unknown,
-):
-	| React.ReactElement<{ className?: string; children?: React.ReactNode }>
-	| undefined {
-	if (!React.isValidElement(node)) return undefined
-	if (node.type === targetType) {
-		return node as React.ReactElement<{
-			className?: string
-			children?: React.ReactNode
-		}>
-	}
-	const children = React.Children.toArray(
-		(node.props as { children?: React.ReactNode }).children,
-	)
-	for (const child of children) {
-		const match = findElementByType(child, targetType)
-		if (match) return match
-	}
-	return undefined
-}
 
 const fatherRole: StarRole = {
 	id: 'role-father',
@@ -115,16 +93,20 @@ it('does not render a sun icon on unpicked items while planning mode is active',
 })
 
 it('shows Today selection state without a sun icon on TodoCard across planning and normal modes', () => {
-	const pickedPlanningElement = TodoCard({
-		isPickedForToday: true,
-		isPlanningMode: true,
-		todo: {
-			id: 'card-picked',
-			title: 'Picked database card',
-			starPoints: 3,
-		},
-	})
-	expect(pickedPlanningElement.props.className).toContain('border-amber-400')
+	const { container: pickedPlanningCardContainer } = render(
+		<TodoCard
+			isPickedForToday={true}
+			isPlanningMode={true}
+			todo={{
+				id: 'card-picked',
+				title: 'Picked database card',
+				starPoints: 3,
+			}}
+		/>,
+	)
+	const pickedPlanningCard =
+		pickedPlanningCardContainer.querySelector('ion-card')
+	expect(pickedPlanningCard?.className).toContain('border-amber-400')
 
 	const pickedPlanningHtml = renderToStaticMarkup(
 		<TodoCard
@@ -186,12 +168,15 @@ it('shows Today selection state without a sun icon on TodoCard across planning a
 		id: 'card-2',
 		title: 'Normal card',
 	}
-	const normalElement = TodoCard({
-		isPlanningMode: false,
-		todo: normalTodo,
-	})
-	expect(normalElement.props.className).toContain('w-fit')
-	expect(normalElement.props.className).toContain('max-w-full')
+	const { container: normalContainer } = render(
+		<TodoCard
+			isPlanningMode={false}
+			todo={normalTodo}
+		/>,
+	)
+	const normalCardElement = normalContainer.querySelector('ion-card')
+	expect(normalCardElement?.className).toContain('w-fit')
+	expect(normalCardElement?.className).toContain('max-w-full')
 
 	const normalHtml = renderToStaticMarkup(
 		<TodoCard
@@ -217,56 +202,52 @@ it('renders star points on the left and StarRoleIcon on the right in a single-li
 		/>,
 	)
 
-	const normalCard = TodoCard({
-		isPlanningMode: false,
-		starRole: fatherRole,
-		todo: {
-			id: 'card-role-normal',
-			title: 'Read bedtime story',
-			starPoints: 5,
-		},
-	})
-	const cardHeader = findElementByType(normalCard, IonCardHeader)
-	const cardTitle = findElementByType(normalCard, IonCardTitle)
-	const titleChildren = React.Children.toArray(cardTitle?.props.children)
+	const { container: normalCardContainer } = render(
+		<TodoCard
+			isPlanningMode={false}
+			starRole={fatherRole}
+			todo={{
+				id: 'card-role-normal',
+				title: 'Read bedtime story',
+				starPoints: 5,
+			}}
+		/>,
+	)
+	const normalCard = normalCardContainer.querySelector('ion-card')
+	const cardHeader = normalCardContainer.querySelector('ion-card-header')
+	const cardTitle = normalCardContainer.querySelector('ion-card-title')
+	const titleChildren = Array.from(cardTitle?.children ?? [])
 
-	expect(normalCard.props.className).toContain('w-fit')
-	expect(normalCard.props.className).toContain('max-w-full')
-	expect(cardHeader?.props.className).toContain('px-3')
-	expect(cardHeader?.props.className).toContain('py-2')
-	expect(cardTitle?.props.className).toContain('flex')
-	expect(cardTitle?.props.className).toContain('h-5')
-	expect(cardTitle?.props.className).toContain('items-center')
-	expect(cardTitle?.props.className).toContain('gap-2')
-	expect(cardTitle?.props.className).toContain('text-sm')
-	expect(cardTitle?.props.className).toContain('leading-5')
-	expect(cardTitle?.props.className).not.toContain('justify-between')
-	expect(titleChildren).toHaveLength(3)
+	expect(normalCard?.className).toContain('w-fit')
+	expect(normalCard?.className).toContain('max-w-full')
+	expect(cardHeader?.className).toContain('px-3')
+	expect(cardHeader?.className).toContain('py-2')
+	expect(cardTitle?.className).toContain('flex')
+	expect(cardTitle?.className).toContain('h-5')
+	expect(cardTitle?.className).toContain('items-center')
+	expect(cardTitle?.className).toContain('gap-2')
+	expect(cardTitle?.className).toContain('text-sm')
+	expect(cardTitle?.className).toContain('leading-5')
+	expect(cardTitle?.className).not.toContain('justify-between')
+	expect(titleChildren).toHaveLength(4)
 
-	const pointsElement = titleChildren[0] as React.ReactElement<{
-		className?: string
-		'data-star-points'?: number
-	}>
-	const titleElement = titleChildren[1] as React.ReactElement<{
-		className?: string
-		'data-class'?: string
-	}>
-	const roleElement = titleChildren[2] as React.ReactElement<{
-		className?: string
-		starRole?: StarRole
-	}>
+	const planetElement = titleChildren[0] as HTMLElement
+	const pointsElement = titleChildren[1] as HTMLElement
+	const titleElement = titleChildren[2] as HTMLElement
+	const roleElement = titleChildren[3] as HTMLElement
 
-	expect(pointsElement.props['data-star-points']).toBe(5)
-	expect(pointsElement.props.className).toContain('h-5')
-	expect(pointsElement.props.className).toContain('shrink-0')
-	expect(titleElement.props['data-class']).toBe('title')
-	expect(titleElement.props.className).toContain('min-w-0')
-	expect(titleElement.props.className).toContain('truncate')
-	expect(titleElement.props.className).toContain('leading-5')
-	expect(roleElement.type).toBe(StarRoleIcon)
-	expect(roleElement.props.className).toContain('h-5')
-	expect(roleElement.props.className).toContain('w-5')
-	expect(roleElement.props.className).toContain('shrink-0')
+	expect(planetElement.getAttribute('data-testid')).toBe('planet-asset')
+	expect(pointsElement.getAttribute('data-star-points')).toBe('5')
+	expect(pointsElement.className).toContain('h-5')
+	expect(pointsElement.className).toContain('shrink-0')
+	expect(titleElement.getAttribute('data-class')).toBe('title')
+	expect(titleElement.className).toContain('min-w-0')
+	expect(titleElement.className).toContain('truncate')
+	expect(titleElement.className).toContain('leading-5')
+	expect(roleElement.getAttribute('data-class')).toBe('star-role-icon')
+	expect(roleElement.className).toContain('h-5')
+	expect(roleElement.className).toContain('w-5')
+	expect(roleElement.className).toContain('shrink-0')
 
 	const normalHtml = renderToStaticMarkup(
 		<TodoCard
@@ -289,29 +270,27 @@ it('renders star points on the left and StarRoleIcon on the right in a single-li
 	expect(normalHtml).not.toContain('data-testid="today-picked-indicator"')
 	expect(normalHtml).not.toContain('data-testid="today-unpicked-indicator"')
 	expect(normalHtml.indexOf('>5<')).toBeLessThan(
-		normalHtml.indexOf('Read bedtime story'),
+		normalHtml.indexOf('data-class="title"'),
 	)
-	expect(normalHtml.indexOf('Read bedtime story')).toBeLessThan(
+	expect(normalHtml.indexOf('data-class="title"')).toBeLessThan(
 		normalHtml.indexOf('data-class="star-role-icon"'),
 	)
 
-	const pickedPlanningCard = TodoCard({
-		isPickedForToday: true,
-		isPlanningMode: true,
-		starRole: fatherRole,
-		todo: {
-			id: 'card-role-planning',
-			title: 'Plan family trip',
-			starPoints: 8,
-		},
-	})
-	const pickedPlanningTitle = findElementByType(
-		pickedPlanningCard,
-		IonCardTitle,
+	const { container: pickedPlanningContainer } = render(
+		<TodoCard
+			isPickedForToday={true}
+			isPlanningMode={true}
+			starRole={fatherRole}
+			todo={{
+				id: 'card-role-planning',
+				title: 'Plan family trip',
+				starPoints: 8,
+			}}
+		/>,
 	)
-	expect(
-		React.Children.toArray(pickedPlanningTitle?.props.children),
-	).toHaveLength(3)
+	const pickedPlanningTitle =
+		pickedPlanningContainer.querySelector('ion-card-title')
+	expect(Array.from(pickedPlanningTitle?.children ?? [])).toHaveLength(4)
 
 	const pickedPlanningHtml = renderToStaticMarkup(
 		<TodoCard
@@ -337,7 +316,7 @@ it('renders star points on the left and StarRoleIcon on the right in a single-li
 	expect(pickedPlanningHtml).not.toContain(sunnySharpIconAttribute)
 	expect(pickedPlanningHtml).not.toContain(sunnyOutlineIconAttribute)
 	expect(pickedPlanningHtml.indexOf('>8<')).toBeLessThan(
-		pickedPlanningHtml.indexOf('Plan family trip'),
+		pickedPlanningHtml.indexOf('data-class="title"'),
 	)
 	expect(pickedPlanningHtml.indexOf('Plan family trip')).toBeLessThan(
 		pickedPlanningHtml.indexOf('data-class="star-role-icon"'),
@@ -369,17 +348,19 @@ it('renders StarRoleIcon on every DatabaseCards todo with a star role and wraps 
 		},
 	]
 
-	const databaseElement = DatabaseCards({
-		isPlanningMode: false,
-		isTodayScopedView: false,
-		onTodoClick: () => {},
-		starRoleById,
-		todayPickedTodoIdSet: new Set(['db-father']),
-		todos,
-	})
-	const databaseRow = findElementByType(databaseElement, IonRow)
-	expect(databaseRow?.props.className).toContain('flex-wrap')
-	expect(databaseRow?.props.className).toContain('gap-2')
+	const { container: databaseContainer } = render(
+		<DatabaseCards
+			isPlanningMode={false}
+			isTodayScopedView={false}
+			onTodoClick={() => {}}
+			starRoleById={starRoleById}
+			todayPickedTodoIdSet={new Set(['db-father'])}
+			todos={todos}
+		/>,
+	)
+	const databaseRow = databaseContainer.querySelector('ion-row')
+	expect(databaseRow?.className).toContain('flex-wrap')
+	expect(databaseRow?.className).toContain('gap-2')
 
 	const normalViewHtml = renderToStaticMarkup(
 		<DatabaseCards
@@ -396,9 +377,9 @@ it('renders StarRoleIcon on every DatabaseCards todo with a star role and wraps 
 	expect(normalViewHtml).toContain('data-star-role="Engineer"')
 	expect(normalViewHtml.match(/data-class="star-role-icon"/g)).toHaveLength(2)
 	expect(normalViewHtml.indexOf('>5<')).toBeLessThan(
-		normalViewHtml.indexOf('Database father task'),
+		normalViewHtml.indexOf('>Database father task<'),
 	)
-	expect(normalViewHtml.indexOf('Database father task')).toBeLessThan(
+	expect(normalViewHtml.indexOf('>Database father task<')).toBeLessThan(
 		normalViewHtml.indexOf('data-star-role="Father"'),
 	)
 
@@ -424,15 +405,17 @@ it('renders StarRoleIcon on every DatabaseCards todo with a star role and wraps 
 })
 
 it('omits star points markup, zero, and reserved gaps when TodoCard has no points or no star role', () => {
-	const titleOnlyCard = TodoCard({
-		isPlanningMode: false,
-		todo: {
-			id: 'card-title-only',
-			title: 'Title only card',
-		},
-	})
-	const titleOnlyRow = findElementByType(titleOnlyCard, IonCardTitle)
-	expect(React.Children.toArray(titleOnlyRow?.props.children)).toHaveLength(1)
+	const { container: titleOnlyContainer } = render(
+		<TodoCard
+			isPlanningMode={false}
+			todo={{
+				id: 'card-title-only',
+				title: 'Title only card',
+			}}
+		/>,
+	)
+	const titleOnlyRow = titleOnlyContainer.querySelector('ion-card-title')
+	expect(Array.from(titleOnlyRow?.children ?? [])).toHaveLength(2)
 
 	const titleOnlyHtml = renderToStaticMarkup(
 		<TodoCard
@@ -455,17 +438,19 @@ it('omits star points markup, zero, and reserved gaps when TodoCard has no point
 	expect(titleOnlyHtml).not.toContain('data-testid="today-picked-indicator"')
 	expect(titleOnlyHtml).not.toContain('data-testid="today-unpicked-indicator"')
 
-	const roleOnlyCard = TodoCard({
-		isPlanningMode: false,
-		starRole: engineerRole,
-		todo: {
-			id: 'card-role-only',
-			title: 'Role only card',
-			starPoints: 0,
-		},
-	})
-	const roleOnlyRow = findElementByType(roleOnlyCard, IonCardTitle)
-	expect(React.Children.toArray(roleOnlyRow?.props.children)).toHaveLength(2)
+	const { container: roleOnlyContainer } = render(
+		<TodoCard
+			isPlanningMode={false}
+			starRole={engineerRole}
+			todo={{
+				id: 'card-role-only',
+				title: 'Role only card',
+				starPoints: 0,
+			}}
+		/>,
+	)
+	const roleOnlyRow = roleOnlyContainer.querySelector('ion-card-title')
+	expect(Array.from(roleOnlyRow?.children ?? [])).toHaveLength(3)
 
 	const roleOnlyHtml = renderToStaticMarkup(
 		<TodoCard
@@ -484,20 +469,22 @@ it('omits star points markup, zero, and reserved gaps when TodoCard has no point
 	expect(roleOnlyHtml).not.toContain('min-w-[2ch]')
 	expect(roleOnlyHtml).not.toContain('me-4')
 	expect(roleOnlyHtml).toContain('data-star-role="Engineer"')
-	expect(roleOnlyHtml.indexOf('Role only card')).toBeLessThan(
+	expect(roleOnlyHtml.indexOf('data-class="title"')).toBeLessThan(
 		roleOnlyHtml.indexOf('data-class="star-role-icon"'),
 	)
 
-	const pointsOnlyCard = TodoCard({
-		isPlanningMode: false,
-		todo: {
-			id: 'card-points-only',
-			title: 'Points only card',
-			starPoints: 3,
-		},
-	})
-	const pointsOnlyRow = findElementByType(pointsOnlyCard, IonCardTitle)
-	expect(React.Children.toArray(pointsOnlyRow?.props.children)).toHaveLength(2)
+	const { container: pointsOnlyContainer } = render(
+		<TodoCard
+			isPlanningMode={false}
+			todo={{
+				id: 'card-points-only',
+				title: 'Points only card',
+				starPoints: 3,
+			}}
+		/>,
+	)
+	const pointsOnlyRow = pointsOnlyContainer.querySelector('ion-card-title')
+	expect(Array.from(pointsOnlyRow?.children ?? [])).toHaveLength(3)
 
 	const invalidPointsHtml = renderToStaticMarkup(
 		<TodoCard

@@ -70,6 +70,8 @@ async function startDevServer() {
 			'/': indexHtml,
 			'/home': indexHtml,
 			'/constellation': indexHtml,
+			'/loadout': indexHtml,
+			'/shipyard': indexHtml,
 			'/duplicates': indexHtml,
 			'/settings': indexHtml,
 			'/test': indexHtml,

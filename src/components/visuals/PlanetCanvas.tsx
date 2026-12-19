@@ -7,16 +7,17 @@ import {
 	getActiveStarPointsThemeId,
 } from '../theme/starPointsThemes'
 import {
+	PLANET_BITMAP_RESOLUTION,
 	bakePlanetBitmap,
 	generateProceduralPlanetSpec,
 	getAdditiveGlowBitmap,
-} from './planetGenerator'
+} from './planets'
 import type {
 	BiomePaletteId,
 	CelestialClass,
 	PlanetBakeMetrics,
 	ProceduralPlanetSpec,
-} from './types'
+} from './planets'
 
 export interface CelestialBodyProps {
 	todo: Pick<Todo, 'id' | 'title' | 'starPoints' | 'starRole'>
@@ -39,7 +40,7 @@ export function CelestialBody({
 	starRoleGroupTitle,
 	size = 32,
 	enableDithering = true,
-	enableAtmosphereGlow = true,
+	enableAtmosphereGlow = false,
 	celestialClassOverride,
 	biomeOverride,
 	themeId,
@@ -58,17 +59,17 @@ export function CelestialBody({
 	})
 
 	const bakeResult = bakePlanetBitmap(spec, { enableDithering })
-	onBakeMetrics?.(bakeResult.metrics)
 
 	const safeSize =
 		typeof size === 'number' && Number.isFinite(size) && size > 0 ? size : 32
+	const paintKey = `${bakeResult.metrics.cacheKey}:${enableAtmosphereGlow ? 1 : 0}`
 
 	return (
 		<div
 			slot={slot}
 			data-testid="planet-asset"
 			data-todo-id={spec.todoId}
-			data-star-points={spec.starPoints}
+			data-celestial-points={spec.starPoints}
 			data-celestial-class={spec.celestialClass}
 			data-emissive-subtype={spec.emissiveSubType}
 			data-biome-id={spec.biomeId}
@@ -83,17 +84,28 @@ export function CelestialBody({
 			}}
 		>
 			<canvas
-				width={128}
-				height={128}
+				width={PLANET_BITMAP_RESOLUTION}
+				height={PLANET_BITMAP_RESOLUTION}
 				className="h-full w-full"
+				style={{ imageRendering: 'pixelated' }}
 				ref={canvasElement => {
 					if (!canvasElement) return
-					paintPlanetAssetCanvas({
-						canvasElement,
-						spec,
-						bakedCanvas: bakeResult.canvas,
-						enableAtmosphereGlow,
-					})
+					if (canvasElement.dataset.lastPaintedKey !== paintKey) {
+						canvasElement.dataset.lastPaintedKey = paintKey
+						paintPlanetAssetCanvas({
+							canvasElement,
+							spec,
+							bakedCanvas: bakeResult.canvas,
+							enableAtmosphereGlow,
+						})
+					}
+					if (
+						onBakeMetrics &&
+						canvasElement.dataset.lastBakeKey !== bakeResult.metrics.cacheKey
+					) {
+						canvasElement.dataset.lastBakeKey = bakeResult.metrics.cacheKey
+						onBakeMetrics(bakeResult.metrics)
+					}
 				}}
 			/>
 		</div>
@@ -102,7 +114,7 @@ export function CelestialBody({
 
 export default CelestialBody
 
-export function paintPlanetAssetCanvas({
+function paintPlanetAssetCanvas({
 	canvasElement,
 	spec,
 	bakedCanvas,
@@ -116,7 +128,7 @@ export function paintPlanetAssetCanvas({
 	const context = canvasElement.getContext('2d')
 	if (!context) return
 
-	context.clearRect(0, 0, 128, 128)
+	context.clearRect(0, 0, PLANET_BITMAP_RESOLUTION, PLANET_BITMAP_RESOLUTION)
 
 	if (
 		enableAtmosphereGlow &&
@@ -130,6 +142,7 @@ export function paintPlanetAssetCanvas({
 		const glowBitmap = getAdditiveGlowBitmap(glowColor, 64)
 		if (glowBitmap) {
 			context.save()
+			context.globalAlpha = 0.45
 			context.globalCompositeOperation = 'lighter'
 			context.drawImage(glowBitmap, 6, 6, 116, 116)
 			context.restore()
@@ -137,6 +150,15 @@ export function paintPlanetAssetCanvas({
 	}
 
 	if (bakedCanvas) {
-		context.drawImage(bakedCanvas, 0, 0, 128, 128)
+		context.save()
+		context.imageSmoothingEnabled = false
+		context.drawImage(
+			bakedCanvas,
+			0,
+			0,
+			PLANET_BITMAP_RESOLUTION,
+			PLANET_BITMAP_RESOLUTION,
+		)
+		context.restore()
 	}
 }

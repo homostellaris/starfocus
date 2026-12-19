@@ -2,6 +2,7 @@ import dayjs from 'dayjs'
 import { cn } from '../common/cn'
 import starScale from '../common/starScale'
 import { Visit } from '../db'
+import { snapToStarPointTier } from '../theme/starPointsThemes'
 
 export default function PulseGraph({
 	starPoints,
@@ -10,7 +11,10 @@ export default function PulseGraph({
 	starPoints: number
 	visits: Visit[]
 }) {
-	const color = starScale[starPoints].tailwindBgColors
+	const color =
+		starScale[starPoints]?.tailwindBgColors ??
+		starScale[snapToStarPointTier(starPoints)]?.tailwindBgColors ??
+		starScale[0].tailwindBgColors
 	const last30Days: { date: Date; magnitude: 0 | 1 | 2 }[] = []
 	for (let i = 0; i < 14; i++) {
 		const date = dayjs().subtract(i, 'day')

@@ -1,11 +1,18 @@
 import { expect, test } from 'bun:test'
 import {
+	clampUnit,
 	createSeededRandom,
+	easeInOutCubic,
+	easeOutCubic,
 	hashStringToSeed,
+	interpolateShortestAngleDegrees,
+	linearInterpolate,
+	normalizeAngleDegrees,
+	quantizeAngleDegrees,
 	sampleFractalNoise2D,
 	sampleSimplexNoise2D,
 	shouldApplyBayerDither,
-} from './proceduralMath'
+} from './math'
 
 test('hashStringToSeed returns identical unsigned 32-bit integers for identical todo identifiers', () => {
 	const firstHash = hashStringToSeed('tds0Q5i__n4r2jYrf8JQB_p2z|ucom')
@@ -68,6 +75,19 @@ test('shouldApplyBayerDither steps cleanly across the 4x4 threshold matrix', () 
 	expect(shouldApplyBayerDither(3, 3, 0)).toBe(false)
 })
 
+test('shared angle and interpolation helpers normalize, quantize, ease, and interpolate via shortest arc', () => {
+	expect(normalizeAngleDegrees(-30)).toBe(330)
+	expect(normalizeAngleDegrees(390)).toBe(30)
+	expect(quantizeAngleDegrees(44, 15)).toBe(45)
+	expect(quantizeAngleDegrees(359, 30)).toBe(0)
+	expect(interpolateShortestAngleDegrees(350, 10, 0.5)).toBe(0)
+	expect(interpolateShortestAngleDegrees(10, 350, 0.5)).toBe(0)
+	expect(linearInterpolate(10, 30, 0.25)).toBe(15)
+	expect(easeOutCubic(0)).toBe(0)
+	expect(easeOutCubic(1)).toBe(1)
+	expect(easeInOutCubic(0.5)).toBe(0.5)
+})
+
 test('hashStringToSeed returns a deterministic non-zero fallback seed for an empty string', () => {
 	const emptySeed = hashStringToSeed('')
 	expect(Number.isFinite(emptySeed)).toBe(true)
@@ -85,4 +105,9 @@ test('procedural math functions clamp NaN, Infinity, and negative coordinates sa
 	expect(Number.isFinite(sampleFractalNoise2D(Number.NEGATIVE_INFINITY, Number.NaN, -999, 3))).toBe(true)
 	expect(shouldApplyBayerDither(-5, -11, -2)).toBe(false)
 	expect(shouldApplyBayerDither(Number.NaN, Number.POSITIVE_INFINITY, 5)).toBe(true)
+	expect(clampUnit(Number.NaN)).toBe(0)
+	expect(clampUnit(5)).toBe(1)
+	expect(normalizeAngleDegrees(Number.NaN, 45)).toBe(45)
+	expect(quantizeAngleDegrees(Number.NaN, 30)).toBe(0)
+	expect(quantizeAngleDegrees(45, 0)).toBe(0)
 })

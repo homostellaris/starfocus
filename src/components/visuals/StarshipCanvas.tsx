@@ -5,19 +5,22 @@ import {
 	type StarPointsThemeId,
 	getActiveStarPointsThemeId,
 } from '../theme/starPointsThemes'
-import { getAdditiveGlowBitmap } from './planetGenerator'
+import { getAdditiveGlowBitmap } from './planets'
 import {
 	STARSHIP_BITMAP_RESOLUTION,
 	bakeStarshipBitmap,
 	resolveShipLoadout,
-} from './shipAssembler'
-import type { BatteryPerformanceTier, ShipLoadoutConfig } from './types'
+} from './ships'
+import type { BatteryPerformanceTier } from '../arcade/physics'
+import type { ShipLoadoutConfig } from './ships'
 
 export interface ModularStarshipProps {
 	loadout?: Partial<ShipLoadoutConfig>
 	themeId?: StarPointsThemeId
 	size?: number
 	rotationDegrees?: number
+	turntableYawDegrees?: number
+	turntablePitchDegrees?: number
 	thrusterActive?: boolean
 	thrusterFrame?: number
 	hardpointRecoilOffsetPx?: number
@@ -32,6 +35,8 @@ export default function ModularStarship({
 	themeId,
 	size = 56,
 	rotationDegrees = 0,
+	turntableYawDegrees,
+	turntablePitchDegrees,
 	thrusterActive = true,
 	thrusterFrame = 0,
 	hardpointRecoilOffsetPx = 0,
@@ -58,7 +63,15 @@ export default function ModularStarship({
 		thrusterActive,
 		enableDithering,
 		themeId: resolvedThemeId,
+		turntableYawDegrees,
+		turntablePitchDegrees,
 	})
+	const safeRotationDegrees = Number.isFinite(rotationDegrees)
+		? rotationDegrees
+		: 0
+	const isTurntable =
+		typeof turntableYawDegrees === 'number' && Number.isFinite(turntableYawDegrees)
+	const paintKey = `${bakeResult.cacheKey}:${thrusterActive ? 1 : 0}:${isTurntable ? 1 : 0}`
 
 	return (
 		<div
@@ -69,35 +82,41 @@ export default function ModularStarship({
 			data-thruster-type={resolvedLoadout.thrusterType}
 			data-battery-tier={batteryTier}
 			data-recoil-offset={safeRecoil}
+			data-turntable-yaw={isTurntable ? String(turntableYawDegrees) : undefined}
 			onDoubleClick={onDoubleClick}
 			className={`relative inline-flex items-center justify-center select-none ${className}`}
 			style={{
 				width: `${safeSize}px`,
 				height: `${safeSize}px`,
-				transform: rotationDegrees
-					? `rotate(${rotationDegrees}deg)`
-					: undefined,
+				transform:
+					safeRotationDegrees !== 0
+						? `rotate(${safeRotationDegrees}deg)`
+						: undefined,
 			}}
 		>
 			<canvas
 				width={STARSHIP_BITMAP_RESOLUTION}
 				height={STARSHIP_BITMAP_RESOLUTION}
 				className="h-full w-full"
+				style={{ imageRendering: 'pixelated' }}
 				ref={canvasElement => {
 					if (!canvasElement) return
-					paintModularStarshipCanvas({
-						canvasElement,
-						loadout: resolvedLoadout,
-						bakedCanvas: bakeResult.canvas,
-						thrusterActive,
-					})
+					if (canvasElement.dataset.lastPaintedKey !== paintKey) {
+						canvasElement.dataset.lastPaintedKey = paintKey
+						paintModularStarshipCanvas({
+							canvasElement,
+							loadout: resolvedLoadout,
+							bakedCanvas: bakeResult.canvas,
+							thrusterActive: thrusterActive && !isTurntable,
+						})
+					}
 				}}
 			/>
 		</div>
 	)
 }
 
-export function paintModularStarshipCanvas({
+function paintModularStarshipCanvas({
 	canvasElement,
 	loadout,
 	bakedCanvas,
@@ -122,6 +141,7 @@ export function paintModularStarshipCanvas({
 		const plumeGlow = getAdditiveGlowBitmap(loadout.palette.thrusterPlume, 64)
 		if (plumeGlow) {
 			context.save()
+			context.globalAlpha = 0.42
 			context.globalCompositeOperation = 'lighter'
 			context.drawImage(plumeGlow, 22, 54, 84, 72)
 			context.restore()
@@ -135,6 +155,7 @@ export function paintModularStarshipCanvas({
 		const coreGlow = getAdditiveGlowBitmap(loadout.palette.cockpitGlow, 64)
 		if (coreGlow) {
 			context.save()
+			context.globalAlpha = 0.35
 			context.globalCompositeOperation = 'lighter'
 			context.drawImage(coreGlow, 28, 22, 72, 72)
 			context.restore()
@@ -142,6 +163,8 @@ export function paintModularStarshipCanvas({
 	}
 
 	if (bakedCanvas) {
+		context.save()
+		context.imageSmoothingEnabled = false
 		context.drawImage(
 			bakedCanvas,
 			0,
@@ -149,5 +172,6 @@ export function paintModularStarshipCanvas({
 			STARSHIP_BITMAP_RESOLUTION,
 			STARSHIP_BITMAP_RESOLUTION,
 		)
+		context.restore()
 	}
 }

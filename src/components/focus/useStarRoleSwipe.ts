@@ -30,6 +30,8 @@ export interface StarRoleSwipeOverlayState {
 	activeTargetIndex: number
 	targetIndex: number
 	closingOpacity: number
+	parallaxUnits: number
+	contentOpacity: number
 }
 
 const INITIAL_OVERLAY_STATE: StarRoleSwipeOverlayState = {
@@ -42,6 +44,26 @@ const INITIAL_OVERLAY_STATE: StarRoleSwipeOverlayState = {
 	activeTargetIndex: 0,
 	targetIndex: 0,
 	closingOpacity: 1,
+	parallaxUnits: 0,
+	contentOpacity: 1,
+}
+
+export function calculateSwipeContentOpacity(
+	progress: number,
+	closingOpacity: number,
+): number {
+	const safeProgress = Number.isFinite(progress)
+		? Math.min(1, Math.max(0, progress))
+		: 0
+	const safeClosingOpacity = Number.isFinite(closingOpacity)
+		? Math.min(1, Math.max(0, closingOpacity))
+		: 1
+	if (safeProgress <= 0 || safeClosingOpacity <= 0) {
+		return 1
+	}
+	const swipeHideRatio = Math.min(1, Math.pow(safeProgress / 0.52, 0.85))
+	const opacity = 1 - swipeHideRatio * safeClosingOpacity
+	return Math.round(Math.min(1, Math.max(0, opacity)) * 1000) / 1000
 }
 
 export const COMMIT_ANIMATION_DURATION_MILLISECONDS = 160
@@ -157,6 +179,9 @@ export function useStarRoleSwipe(starRoles: StarRole[] | undefined) {
 	return {
 		headerTitle,
 		onPointerDown,
+		starfieldParallaxUnits: overlayState.parallaxUnits,
+		isRoleSwipeTransitionActive: overlayState.isVisible,
+		contentOpacity: overlayState.isVisible ? overlayState.contentOpacity : 1,
 		overlayProps: {
 			isVisible: overlayState.isVisible,
 			fromTarget: overlayState.fromTarget,
@@ -181,6 +206,7 @@ interface TransitionSnapshot {
 	fromIndex: number
 	toIndex: number
 	direction: SwipeDirection
+	startParallaxUnits: number
 }
 
 interface SwipeControllerCallbacks {
@@ -228,11 +254,31 @@ export function createStarRoleSwipeController(
 		starRoles: StarRole[]
 		resolvedCurrentTargetIndex: number
 		expectedActiveStarRoles: string[] | null
+		hasInitializedParallax: boolean
+		parallaxBaseUnits: number
+		lastEmittedParallaxUnits: number
 	} = {
 		targets: [],
 		starRoles: [],
 		resolvedCurrentTargetIndex: 0,
 		expectedActiveStarRoles: null,
+		hasInitializedParallax: false,
+		parallaxBaseUnits: 0,
+		lastEmittedParallaxUnits: 0,
+	}
+
+	function createIdleOverlayState(): StarRoleSwipeOverlayState {
+		viewState.lastEmittedParallaxUnits = viewState.parallaxBaseUnits
+		return {
+			...INITIAL_OVERLAY_STATE,
+			parallaxUnits: viewState.parallaxBaseUnits,
+			contentOpacity: 1,
+		}
+	}
+
+	function emitOverlayState(state: StarRoleSwipeOverlayState) {
+		viewState.lastEmittedParallaxUnits = state.parallaxUnits
+		callbacks.onOverlayStateChange(state)
 	}
 
 	const gestureState: {
@@ -247,6 +293,7 @@ export function createStarRoleSwipeController(
 		progress: number
 		activeTargetIndex: number
 		targetIndex: number
+		startParallaxUnits: number
 		fromTarget: StarRoleViewTarget | null
 		toTarget: StarRoleViewTarget | null
 		cleanupWindowListeners: (() => void) | null
@@ -262,6 +309,7 @@ export function createStarRoleSwipeController(
 		progress: 0,
 		activeTargetIndex: 0,
 		targetIndex: 0,
+		startParallaxUnits: 0,
 		fromTarget: null,
 		toTarget: null,
 		cleanupWindowListeners: null,
@@ -291,9 +339,18 @@ export function createStarRoleSwipeController(
 		currentTargetIndex: number
 		activeStarRoles: string[]
 	}) {
+		const previousTargetIndex = viewState.resolvedCurrentTargetIndex
 		const targetsChanged = viewState.targets !== targets
 		viewState.targets = targets
 		viewState.starRoles = starRoles
+
+		if (!viewState.hasInitializedParallax) {
+			viewState.hasInitializedParallax = true
+			viewState.parallaxBaseUnits = currentTargetIndex
+			viewState.lastEmittedParallaxUnits = currentTargetIndex
+			viewState.resolvedCurrentTargetIndex = currentTargetIndex
+			return
+		}
 
 		if (targetsChanged) {
 			viewState.expectedActiveStarRoles = null
@@ -312,6 +369,15 @@ export function createStarRoleSwipeController(
 		}
 
 		viewState.resolvedCurrentTargetIndex = currentTargetIndex
+		if (
+			currentTargetIndex !== previousTargetIndex &&
+			gestureState.phase === 'idle' &&
+			overlayAnimationState.animationFrameIdentifier === 0 &&
+			overlayAnimationState.timeoutIdentifier === null
+		) {
+			viewState.parallaxBaseUnits += currentTargetIndex - previousTargetIndex
+			emitOverlayState(createIdleOverlayState())
+		}
 	}
 
 	function clearPendingOverlayTimers() {
@@ -352,6 +418,8 @@ export function createStarRoleSwipeController(
 
 	function runFadeOut(snapshot: TransitionSnapshot) {
 		const startTime = environment.now()
+		const targetParallaxUnits =
+			snapshot.startParallaxUnits + (snapshot.direction === 'next' ? 1 : -1)
 
 		function stepFadeOut(currentTime: number) {
 			if (isDisposed) {
@@ -365,7 +433,7 @@ export function createStarRoleSwipeController(
 			)
 			const closingOpacity = 1 - Math.pow(ratio, 1.5)
 
-			callbacks.onOverlayStateChange({
+			emitOverlayState({
 				isVisible: true,
 				phase: 'committing',
 				direction: snapshot.direction,
@@ -375,6 +443,8 @@ export function createStarRoleSwipeController(
 				activeTargetIndex: snapshot.fromIndex,
 				targetIndex: snapshot.toIndex,
 				closingOpacity,
+				parallaxUnits: targetParallaxUnits,
+				contentOpacity: calculateSwipeContentOpacity(1, closingOpacity),
 			})
 
 			if (ratio < 1) {
@@ -382,7 +452,7 @@ export function createStarRoleSwipeController(
 					environment.requestAnimationFrame(stepFadeOut)
 			} else {
 				overlayAnimationState.animationFrameIdentifier = 0
-				callbacks.onOverlayStateChange(INITIAL_OVERLAY_STATE)
+				emitOverlayState(createIdleOverlayState())
 			}
 		}
 
@@ -393,9 +463,11 @@ export function createStarRoleSwipeController(
 	function startCommitAnimation(snapshot: TransitionSnapshot) {
 		interruptOverlayAnimationForNewSwipe()
 
-		// Advance the logical current role immediately on release so any pointerdown during
-		// the commit animation, lock hold, or fade-out starts from this newly committed role.
+		const directionSign = snapshot.direction === 'next' ? 1 : -1
+		// Advance the logical current role and monotonic starfield anchor immediately on release
+		// so any pointerdown during commit/hold/fade-out starts smoothly from the new target.
 		viewState.resolvedCurrentTargetIndex = snapshot.toIndex
+		viewState.parallaxBaseUnits = snapshot.startParallaxUnits + directionSign
 		const nextActiveStarRoles = resolveTargetActiveStarRoles(
 			snapshot.toTarget,
 			viewState.starRoles,
@@ -425,8 +497,10 @@ export function createStarRoleSwipeController(
 			const easedRatio = 1 - Math.pow(1 - ratio, 2.5)
 			const nextProgress =
 				snapshot.initialProgress + (1 - snapshot.initialProgress) * easedRatio
+			const parallaxUnits =
+				snapshot.startParallaxUnits + directionSign * nextProgress
 
-			callbacks.onOverlayStateChange({
+			emitOverlayState({
 				isVisible: true,
 				phase: 'committing',
 				direction: snapshot.direction,
@@ -436,6 +510,8 @@ export function createStarRoleSwipeController(
 				activeTargetIndex: snapshot.fromIndex,
 				targetIndex: snapshot.toIndex,
 				closingOpacity: 1,
+				parallaxUnits,
+				contentOpacity: calculateSwipeContentOpacity(nextProgress, 1),
 			})
 
 			if (ratio < 1) {
@@ -462,6 +538,7 @@ export function createStarRoleSwipeController(
 	function startCancelAnimation(snapshot: TransitionSnapshot) {
 		interruptOverlayAnimationForNewSwipe()
 
+		const directionSign = snapshot.direction === 'next' ? 1 : -1
 		const startTime = environment.now()
 		const duration = Math.max(
 			80,
@@ -478,8 +555,11 @@ export function createStarRoleSwipeController(
 			const ratio = Math.min(1, elapsedMilliseconds / duration)
 			const easedRatio = 1 - Math.pow(1 - ratio, 2.2)
 			const nextProgress = snapshot.initialProgress * (1 - easedRatio)
+			const closingOpacity = 1 - ratio * 0.4
+			const parallaxUnits =
+				snapshot.startParallaxUnits + directionSign * nextProgress
 
-			callbacks.onOverlayStateChange({
+			emitOverlayState({
 				isVisible: ratio < 1,
 				phase: 'cancelling',
 				direction: snapshot.direction,
@@ -488,7 +568,12 @@ export function createStarRoleSwipeController(
 				toTarget: snapshot.toTarget,
 				activeTargetIndex: snapshot.fromIndex,
 				targetIndex: snapshot.toIndex,
-				closingOpacity: 1 - ratio * 0.4,
+				closingOpacity,
+				parallaxUnits,
+				contentOpacity: calculateSwipeContentOpacity(
+					nextProgress,
+					closingOpacity,
+				),
 			})
 
 			if (ratio < 1) {
@@ -496,7 +581,7 @@ export function createStarRoleSwipeController(
 					environment.requestAnimationFrame(stepCancel)
 			} else {
 				overlayAnimationState.animationFrameIdentifier = 0
-				callbacks.onOverlayStateChange(INITIAL_OVERLAY_STATE)
+				emitOverlayState(createIdleOverlayState())
 			}
 		}
 
@@ -511,7 +596,7 @@ export function createStarRoleSwipeController(
 		gestureState.phase = 'idle'
 		try {
 			gestureState.cleanupWindowListeners?.()
-			callbacks.onOverlayStateChange(INITIAL_OVERLAY_STATE)
+			emitOverlayState(createIdleOverlayState())
 		} catch (cleanupError) {
 			console.error('Star role swipe cleanup failed:', cleanupError)
 		}
@@ -573,6 +658,7 @@ export function createStarRoleSwipeController(
 		gestureState.progress = 0
 		gestureState.activeTargetIndex = startIndex
 		gestureState.targetIndex = startIndex
+		gestureState.startParallaxUnits = viewState.lastEmittedParallaxUnits
 		gestureState.fromTarget =
 			viewState.targets[startIndex] ?? viewState.targets[0]
 		gestureState.toTarget = null
@@ -616,6 +702,7 @@ export function createStarRoleSwipeController(
 				}
 				gestureState.phase = 'swiping'
 				interruptOverlayAnimationForNewSwipe()
+				gestureState.startParallaxUnits = viewState.lastEmittedParallaxUnits
 				if (!hasDisabledUserSelect) {
 					environment.setBodyUserSelect('none')
 					hasDisabledUserSelect = true
@@ -644,7 +731,7 @@ export function createStarRoleSwipeController(
 					gestureState.cleanupWindowListeners?.()
 					gestureState.pointerIdentifier = null
 					gestureState.phase = 'idle'
-					callbacks.onOverlayStateChange(INITIAL_OVERLAY_STATE)
+					emitOverlayState(createIdleOverlayState())
 					return
 				}
 
@@ -654,7 +741,11 @@ export function createStarRoleSwipeController(
 				gestureState.toTarget = adjacent.target
 				gestureState.targetIndex = adjacent.index
 
-				callbacks.onOverlayStateChange({
+				const directionSign = direction === 'next' ? 1 : -1
+				const parallaxUnits =
+					gestureState.startParallaxUnits + directionSign * progress
+
+				emitOverlayState({
 					isVisible: true,
 					phase: 'swiping',
 					direction,
@@ -664,6 +755,8 @@ export function createStarRoleSwipeController(
 					activeTargetIndex: gestureState.activeTargetIndex,
 					targetIndex: adjacent.index,
 					closingOpacity: 1,
+					parallaxUnits,
+					contentOpacity: calculateSwipeContentOpacity(progress, 1),
 				})
 			}
 		})
@@ -708,6 +801,7 @@ export function createStarRoleSwipeController(
 				fromIndex: gestureState.activeTargetIndex,
 				toIndex: gestureState.targetIndex,
 				direction: gestureState.direction,
+				startParallaxUnits: gestureState.startParallaxUnits,
 			}
 
 			if (shouldCommit) {

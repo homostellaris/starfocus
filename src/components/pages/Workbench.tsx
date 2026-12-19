@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useMemo, useRef, useEffect } from 'react'
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
 import {
 	IonBadge,
@@ -36,20 +36,21 @@ import {
 	planetSharp,
 } from 'ionicons/icons'
 import dayjs from 'dayjs'
+import ErrorBoundary from '../ErrorBoundary'
 import { Header } from '../common/Header'
-import PlanetAsset from '../assets/PlanetAsset'
+import PlanetAsset from '../visuals/PlanetCanvas'
 import {
 	CELESTIAL_CLASS_LABELS,
 	CELESTIAL_POINT_TIERS,
 	generateProceduralPlanetSpec,
-} from '../assets/planetGenerator'
+} from '../visuals/planets'
 import {
-	STAR_POINTS_THEMES,
 	STAR_POINTS_THEME_IDS,
 	type StarPointsThemeId,
+	getStarPointsTheme,
 	useStarPointsTheme,
 } from '../theme/starPointsThemes'
-import ModularStarship from '../assets/ModularStarship'
+import ModularStarship from '../visuals/StarshipCanvas'
 import {
 	SHIP_ARCHETYPE_IDS,
 	SHIP_ARCHETYPE_LIST,
@@ -57,10 +58,10 @@ import {
 	SHIP_COLOR_PALETTES,
 	SHIP_SKINS,
 	SHIP_SOCKET_MANIFESTS,
-} from '../assets/shipAssembler'
+} from '../visuals/ships'
 import SpaceArcadeCanvas from '../arcade/SpaceArcadeCanvas'
-import { calculateSlingshotImpulse } from '../arcade/arcadePhysics'
-import type { ShipArchetypeId, ShipSkinId } from '../assets/types'
+import { calculateSlingshotImpulse } from '../arcade/physics'
+import type { ShipArchetypeId, ShipSkinId } from '../visuals/ships'
 import SyncStatus, {
 	CloudSyncStatusBadge,
 	MarkdownSyncStatusBadge,
@@ -118,7 +119,7 @@ interface CatalogItem {
 	title: string
 	subtitle: string
 	description: string
-	icon: any
+	icon: string
 	iconColor: string
 	badge: string
 }
@@ -378,16 +379,33 @@ function WorkbenchContent() {
 	)
 
 	const controlsSheetRef = useRef<HTMLIonModalElement | null>(null)
+	const [pulseSyncRequest, setPulseSyncRequest] = useState<{
+		durationMilliseconds: number
+		sequence: number
+	} | null>(null)
+	const [pulseSettingsRequest, setPulseSettingsRequest] = useState<{
+		durationMilliseconds: number
+		sequence: number
+	} | null>(null)
 
-	const triggerPulseSync = (durationMilliseconds: number) => {
+	useEffect(() => {
+		if (!pulseSyncRequest) return
+		const timeoutIdentifier = setTimeout(() => {
+			setCloudPhase('in-sync')
+		}, pulseSyncRequest.durationMilliseconds)
+		return () => clearTimeout(timeoutIdentifier)
+	}, [pulseSyncRequest])
+
+	const triggerPulseSync = useCallback((durationMilliseconds: number) => {
 		setCloudLoggedIn(true)
 		setCloudHasError(false)
 		setCloudPhase('pushing')
 		setCloudProgress(0.5)
-		setTimeout(() => {
-			setCloudPhase('in-sync')
-		}, durationMilliseconds)
-	}
+		setPulseSyncRequest(previous => ({
+			durationMilliseconds,
+			sequence: (previous?.sequence ?? 0) + 1,
+		}))
+	}, [])
 
 	// --- Settings Cog Ratchet Knobs ---
 	const [settingsMenuOpen, setSettingsMenuOpen] = useState(false)
@@ -405,16 +423,27 @@ function WorkbenchContent() {
 		},
 	)
 
-	const triggerPulseSettings = (durationMilliseconds: number) => {
-		setSettingsMenuOpen(true)
-		setTimeout(() => {
+	useEffect(() => {
+		if (!pulseSettingsRequest) return
+		const timeoutIdentifier = setTimeout(() => {
 			setSettingsMenuOpen(false)
-		}, durationMilliseconds)
-	}
+		}, pulseSettingsRequest.durationMilliseconds)
+		return () => clearTimeout(timeoutIdentifier)
+	}, [pulseSettingsRequest])
+
+	const triggerPulseSettings = useCallback((durationMilliseconds: number) => {
+		setSettingsMenuOpen(true)
+		setPulseSettingsRequest(previous => ({
+			durationMilliseconds,
+			sequence: (previous?.sequence ?? 0) + 1,
+		}))
+	}, [])
 
 	// --- Help Icon Knobs ---
 	const [helpPopoverOpen, setHelpPopoverOpen] = useState(true)
-	const [helpIconSize, setHelpIconSize] = useState<any>('xl')
+	const [helpIconSize, setHelpIconSize] = useState<
+		'sm' | 'md' | 'lg' | 'xl' | number
+	>('xl')
 
 	// --- Sync Status Presentation Knobs ---
 	const [syncStatusInline, setSyncStatusInline] = useState(false)
@@ -470,7 +499,8 @@ function WorkbenchContent() {
 
 	const handleSelectStarTheme = (nextThemeId: StarPointsThemeId) => {
 		setActiveStarThemeId(nextThemeId)
-		setWorkbenchShipSkin(STAR_POINTS_THEMES[nextThemeId].shipSkinId)
+		const matchedTheme = getStarPointsTheme(nextThemeId)
+		setWorkbenchShipSkin(matchedTheme.shipSkinId)
 	}
 
 	const startWorkbenchSlingshot = (clientX: number, clientY: number) => {
@@ -485,7 +515,13 @@ function WorkbenchContent() {
 	}
 
 	useEffect(() => {
-		if (typeof window === 'undefined') return
+		if (
+			typeof window === 'undefined' ||
+			(activeComponent !== 'starship' &&
+				activeComponent !== 'starship-trajectory')
+		) {
+			return
+		}
 
 		const handlePointerMove = (event: PointerEvent) => {
 			if (!workbenchSlingshotDragRef.current) return
@@ -620,6 +656,7 @@ function WorkbenchContent() {
 		error: cloudHasError ? { message: cloudErrorMessage } : undefined,
 	}
 
+	const [initialSyncTimestamp] = useState(() => new Date())
 	const simulatedExportStatus: ExportStatus = {
 		isEnabled: markdownEnabled,
 		isSupported: true,
@@ -627,7 +664,7 @@ function WorkbenchContent() {
 		totalFiles: markdownTotalFiles,
 		needsReconnect: markdownNeedsReconnect,
 		isSyncing: markdownIsSyncing,
-		lastSyncAt: new Date(),
+		lastSyncAt: initialSyncTimestamp,
 		lastSyncResult: {
 			created: createdCount,
 			updated: updatedCount,
@@ -2007,7 +2044,7 @@ function WorkbenchContent() {
 							className="flex flex-wrap gap-1.5"
 						>
 							{STAR_POINTS_THEME_IDS.map(candidateId => {
-								const candidate = STAR_POINTS_THEMES[candidateId]
+								const candidate = getStarPointsTheme(candidateId)
 								const isSelected = candidateId === activeStarThemeId
 								return (
 									<button
@@ -2144,19 +2181,21 @@ function WorkbenchContent() {
 												★ {tierPoints} {tierPoints === 1 ? 'pt' : 'pts'}
 											</span>
 											<div className="flex items-center justify-center h-[56px]">
-												<PlanetAsset
-													todo={{
-														id: `${workbenchPlanetSeed}-tier-${tierPoints}`,
-														title: 'Procedural Celestial Body',
-														starPoints: tierPoints,
-													}}
-													themeId={activeStarThemeId}
-													size={
-														tierPoints >= 8 ? 56 : tierPoints >= 5 ? 50 : 44
-													}
-													enableDithering={workbenchPlanetDithering}
-													enableAtmosphereGlow={workbenchPlanetGlow}
-												/>
+												<ErrorBoundary fallback={null}>
+													<PlanetAsset
+														todo={{
+															id: `${workbenchPlanetSeed}-tier-${tierPoints}`,
+															title: 'Procedural Celestial Body',
+															starPoints: tierPoints,
+														}}
+														themeId={activeStarThemeId}
+														size={
+															tierPoints >= 8 ? 56 : tierPoints >= 5 ? 50 : 44
+														}
+														enableDithering={workbenchPlanetDithering}
+														enableAtmosphereGlow={workbenchPlanetGlow}
+													/>
+												</ErrorBoundary>
 											</div>
 											<span className="text-[10px] text-neutral-300 font-medium text-center leading-tight">
 												{CELESTIAL_CLASS_LABELS[tierSpec.celestialClass]}
@@ -2263,7 +2302,7 @@ function WorkbenchContent() {
 							className="flex flex-wrap gap-1.5"
 						>
 							{STAR_POINTS_THEME_IDS.map(candidateId => {
-								const candidate = STAR_POINTS_THEMES[candidateId]
+								const candidate = getStarPointsTheme(candidateId)
 								const isSelected = candidateId === activeStarThemeId
 								return (
 									<button
@@ -2313,15 +2352,18 @@ function WorkbenchContent() {
 												: 'border-neutral-800 bg-neutral-900/80 hover:border-neutral-700'
 										}`}
 									>
-										<ModularStarship
-											loadout={{
-												hullArchetype: hullId,
-												skinId: workbenchShipSkin,
-											}}
-											themeId={activeStarThemeId}
-											size={48}
-											thrusterFrame={workbenchShipThrusterActive ? 1 : 0}
-										/>
+										<ErrorBoundary fallback={null}>
+											<ModularStarship
+												loadout={{
+													hullArchetype: hullId,
+													skinId: workbenchShipSkin,
+												}}
+												themeId={activeStarThemeId}
+												size={48}
+												thrusterActive={workbenchShipThrusterActive}
+												thrusterFrame={workbenchShipThrusterActive ? 1 : 0}
+											/>
+										</ErrorBoundary>
 										<span className="text-[10px] font-medium text-neutral-200 text-center leading-tight">
 											{shipDef.name}
 										</span>
@@ -2842,16 +2884,32 @@ function WorkbenchContent() {
 							<div className="flex flex-col items-center justify-center gap-4 p-8">
 								{workbenchShipFlightMode ? (
 									<div className="w-full max-w-2xl">
-										<SpaceArcadeCanvas
-											active={true}
-											todos={WORKBENCH_ARCADE_TODOS}
-											shipLoadout={{
-												hullArchetype: workbenchShipArchetype,
-												skinId: workbenchShipSkin,
-											}}
-											initialVelocity={workbenchShipLaunchVelocity}
-											onExitArcade={() => setWorkbenchShipFlightMode(false)}
-										/>
+										<ErrorBoundary
+											fallback={
+												<div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-rose-500/30 bg-[#09090b]/95 p-6 text-center text-sm text-neutral-300">
+													<p>Flight arena encountered an unexpected error.</p>
+													<IonButton
+														size="small"
+														color="danger"
+														fill="outline"
+														onClick={() => setWorkbenchShipFlightMode(false)}
+													>
+														Exit Flight Arena
+													</IonButton>
+												</div>
+											}
+										>
+											<SpaceArcadeCanvas
+												active={true}
+												todos={WORKBENCH_ARCADE_TODOS}
+												shipLoadout={{
+													hullArchetype: workbenchShipArchetype,
+													skinId: workbenchShipSkin,
+												}}
+												initialVelocity={workbenchShipLaunchVelocity}
+												onExitArcade={() => setWorkbenchShipFlightMode(false)}
+											/>
+										</ErrorBoundary>
 									</div>
 								) : (
 									<>
@@ -3017,42 +3075,51 @@ function WorkbenchContent() {
 								data-testid="workbench-celestial-body"
 								className="flex flex-col items-center justify-center gap-6 w-full max-w-3xl"
 							>
-								<div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-neutral-800 bg-neutral-950/90 p-8 shadow-2xl backdrop-blur-md">
-									<PlanetAsset
-										todo={{
-											id: workbenchPlanetSeed,
-											title: 'Procedural Celestial Body',
-											starPoints: workbenchPlanetPoints,
-										}}
-										themeId={activeStarThemeId}
-										size={workbenchPlanetSize}
-										enableDithering={workbenchPlanetDithering}
-										enableAtmosphereGlow={workbenchPlanetGlow}
-									/>
-									<div className="flex items-center gap-2 text-xs text-neutral-300 font-medium">
-										<span
-											className="inline-flex items-center gap-1.5 rounded-md border border-white/20 px-2 py-0.5 font-mono text-black font-bold"
-											style={{
-												backgroundColor: workbenchPlanetSpec.palette.highlight,
+								<ErrorBoundary
+									key={`celestial-${workbenchPlanetSeed}-${workbenchPlanetPoints}-${activeStarThemeId}`}
+									fallback={
+										<div className="rounded-2xl border border-rose-500/30 bg-neutral-950/90 p-8 text-xs text-neutral-400">
+											Celestial body renderer encountered an unexpected error.
+										</div>
+									}
+								>
+									<div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-neutral-800 bg-neutral-950/90 p-8 shadow-2xl backdrop-blur-md">
+										<PlanetAsset
+											todo={{
+												id: workbenchPlanetSeed,
+												title: 'Procedural Celestial Body',
+												starPoints: workbenchPlanetPoints,
 											}}
-										>
-											★ {workbenchPlanetPoints}{' '}
-											{workbenchPlanetPoints === 1 ? 'pt' : 'pts'}
-										</span>
-										<span>
-											{
-												CELESTIAL_CLASS_LABELS[
-													workbenchPlanetSpec.celestialClass
-												]
-											}
-										</span>
-										<span className="text-neutral-600">•</span>
-										<span className="font-mono text-neutral-400">
-											{workbenchPlanetSpec.palette.highlight} (
-											{activeStarTheme.name})
-										</span>
+											themeId={activeStarThemeId}
+											size={workbenchPlanetSize}
+											enableDithering={workbenchPlanetDithering}
+											enableAtmosphereGlow={workbenchPlanetGlow}
+										/>
+										<div className="flex items-center gap-2 text-xs text-neutral-300 font-medium">
+											<span
+												className="inline-flex items-center gap-1.5 rounded-md border border-white/20 px-2 py-0.5 font-mono text-black font-bold"
+												style={{
+													backgroundColor: workbenchPlanetSpec.palette.highlight,
+												}}
+											>
+												★ {workbenchPlanetPoints}{' '}
+												{workbenchPlanetPoints === 1 ? 'pt' : 'pts'}
+											</span>
+											<span>
+												{
+													CELESTIAL_CLASS_LABELS[
+														workbenchPlanetSpec.celestialClass
+													]
+												}
+											</span>
+											<span className="text-neutral-600">•</span>
+											<span className="font-mono text-neutral-400">
+												{workbenchPlanetSpec.palette.highlight} (
+												{activeStarTheme.name})
+											</span>
+										</div>
 									</div>
-								</div>
+								</ErrorBoundary>
 							</div>
 						)}
 
@@ -3064,16 +3131,32 @@ function WorkbenchContent() {
 							>
 								{workbenchShipFlightMode ? (
 									<div className="w-full">
-										<SpaceArcadeCanvas
-											active={true}
-											todos={WORKBENCH_ARCADE_TODOS}
-											shipLoadout={{
-												hullArchetype: workbenchShipArchetype,
-												skinId: workbenchShipSkin,
-											}}
-											initialVelocity={workbenchShipLaunchVelocity}
-											onExitArcade={() => setWorkbenchShipFlightMode(false)}
-										/>
+										<ErrorBoundary
+											fallback={
+												<div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-rose-500/30 bg-[#09090b]/95 p-6 text-center text-sm text-neutral-300">
+													<p>Flight arena encountered an unexpected error.</p>
+													<IonButton
+														size="small"
+														color="danger"
+														fill="outline"
+														onClick={() => setWorkbenchShipFlightMode(false)}
+													>
+														Exit Flight Arena
+													</IonButton>
+												</div>
+											}
+										>
+											<SpaceArcadeCanvas
+												active={true}
+												todos={WORKBENCH_ARCADE_TODOS}
+												shipLoadout={{
+													hullArchetype: workbenchShipArchetype,
+													skinId: workbenchShipSkin,
+												}}
+												initialVelocity={workbenchShipLaunchVelocity}
+												onExitArcade={() => setWorkbenchShipFlightMode(false)}
+											/>
+										</ErrorBoundary>
 									</div>
 								) : (
 									<div
@@ -3125,15 +3208,24 @@ function WorkbenchContent() {
 											}}
 											className="transition-transform duration-75"
 										>
-											<ModularStarship
-												loadout={{
-													hullArchetype: workbenchShipArchetype,
-													skinId: workbenchShipSkin,
-												}}
-												themeId={activeStarThemeId}
-												size={workbenchShipSize}
-												thrusterFrame={workbenchShipThrusterActive ? 1 : 0}
-											/>
+											<ErrorBoundary
+												fallback={
+													<div className="flex h-32 w-32 items-center justify-center rounded-xl border border-rose-500/30 bg-neutral-900/80 text-xs text-neutral-400">
+														Starship preview unavailable
+													</div>
+												}
+											>
+												<ModularStarship
+													loadout={{
+														hullArchetype: workbenchShipArchetype,
+														skinId: workbenchShipSkin,
+													}}
+													themeId={activeStarThemeId}
+													size={workbenchShipSize}
+													thrusterActive={workbenchShipThrusterActive}
+													thrusterFrame={workbenchShipThrusterActive ? 1 : 0}
+												/>
+											</ErrorBoundary>
 										</div>
 										<div className="flex flex-col items-center gap-1 mt-2">
 											<div className="flex items-center gap-2 text-xs text-neutral-200 font-semibold">

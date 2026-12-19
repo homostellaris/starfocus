@@ -315,5 +315,5 @@ For git commits, the bot identity is stored in `~/.config/github-app.env` (the `
 
 - **Session guard**: The cron checks for active ACP sessions before starting a new one. If a session is detected, the cycle is skipped silently.
 - **Model**: Task selection uses the default OpenClaw model (configured as `vercel-ai-gateway/anthropic/claude-sonnet-4.6`). Claude Code execution uses whatever model Claude Code defaults to.
-- **Vercel CLI**: Do not authenticate the Vercel CLI in autonomous sessions — it requires team-scoped tokens with broad write access. See `CLAUDE.md` for details.
+- **Vercel CLI**: Do not authenticate the Vercel CLI in autonomous sessions — it requires team-scoped tokens with broad write access. See `AGENTS.md` for details.
 - **obsidian-headless credentials**: `ob login` stores your Obsidian account credentials locally at `~/.config/obsidian-headless/`. Use `pull-only` sync mode to limit blast radius. Consider running under a dedicated system user if you need stronger isolation.

@@ -24,14 +24,16 @@ import {
 	refreshSharp,
 } from 'ionicons/icons'
 import React, { useState } from 'react'
-import ModularStarship from '../assets/ModularStarship'
-import PlanetAsset from '../assets/PlanetAsset'
+import ModularStarship from '../visuals/StarshipCanvas'
+import PlanetAsset from '../visuals/PlanetCanvas'
+import { formatRgbToHex, parseHexToRgbTuple } from '../visuals/math'
+import ErrorBoundary from '../ErrorBoundary'
 import {
 	SHIP_ARCHETYPE_IDS,
 	SHIP_SKIN_IDS,
 	SHIP_SOCKET_MANIFESTS,
-} from '../assets/shipAssembler'
-import type { ShipArchetypeId, ShipSkinId } from '../assets/types'
+} from '../visuals/ships'
+import type { ShipArchetypeId, ShipSkinId } from '../visuals/ships'
 import {
 	STAR_POINTS_THEMES,
 	STAR_POINTS_THEME_IDS,
@@ -39,8 +41,8 @@ import {
 	type StarPointTier,
 	type StarPointsThemeDefinition,
 	type StarPointsThemeId,
-	applyThemeColorsToDocument,
 	registerRuntimeStarPointsTheme,
+	setActiveStarPointsThemeId,
 } from '../theme/starPointsThemes'
 
 export interface BuilderThemeConfig {
@@ -53,7 +55,7 @@ export interface BuilderThemeConfig {
 	shipSecondaryTrim: string
 }
 
-export const TIER_METADATA: Record<
+const TIER_METADATA: Record<
 	StarPointTier,
 	{ label: string; celestialName: string }
 > = {
@@ -66,31 +68,10 @@ export const TIER_METADATA: Record<
 }
 
 export function parseHexToRgb(hexColor: string): [number, number, number] {
-	const sanitized = hexColor.replace(/^#/, '').trim()
-	const normalized =
-		sanitized.length === 3
-			? sanitized
-					.split('')
-					.map(char => char + char)
-					.join('')
-			: sanitized.padEnd(6, '0').slice(0, 6)
-	const parsedNumber = parseInt(normalized, 16)
-	if (Number.isNaN(parsedNumber)) return [255, 255, 255]
-	return [
-		(parsedNumber >> 16) & 255,
-		(parsedNumber >> 8) & 255,
-		parsedNumber & 255,
-	]
+	return parseHexToRgbTuple(hexColor, [255, 255, 255])
 }
 
-export function formatRgbToHex(red: number, green: number, blue: number): string {
-	const clampByte = (value: number) =>
-		Math.max(0, Math.min(255, Math.round(value)))
-	const redHex = clampByte(red).toString(16).padStart(2, '0')
-	const greenHex = clampByte(green).toString(16).padStart(2, '0')
-	const blueHex = clampByte(blue).toString(16).padStart(2, '0')
-	return `#${redHex}${greenHex}${blueHex}`
-}
+export { formatRgbToHex }
 
 export function interpolateTierColors(
 	startHexColor: string,
@@ -142,13 +123,21 @@ export function generateThemePromptMarkdown(config: BuilderThemeConfig): string 
 	].join('\n')
 }
 
+function escapeSingleQuotedString(value: string): string {
+	return value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")
+}
+
 export function generateThemeTypeScript(config: BuilderThemeConfig): string {
+	const escapedName = escapeSingleQuotedString(config.name)
+	const escapedSubtitle = escapeSingleQuotedString(config.subtitle)
+	const escapedDescription = escapeSingleQuotedString(config.description)
+
 	return [
 		`\t${config.id}: {`,
 		`\t\tid: '${config.id}',`,
-		`\t\tname: '${config.name}',`,
-		`\t\tsubtitle: '${config.subtitle}',`,
-		`\t\tdescription: '${config.description.replace(/'/g, "\\'")}',`,
+		`\t\tname: '${escapedName}',`,
+		`\t\tsubtitle: '${escapedSubtitle}',`,
+		`\t\tdescription: '${escapedDescription}',`,
 		`\t\tstarColors: {`,
 		`\t\t\t1: '${config.starColors[1]}',`,
 		`\t\t\t2: '${config.starColors[2]}',`,
@@ -160,8 +149,8 @@ export function generateThemeTypeScript(config: BuilderThemeConfig): string {
 		`\t\tshipSkinId: '${config.shipSkinId}',`,
 		`\t\tshipPalette: {`,
 		`\t\t\tid: '${config.shipSkinId}',`,
-		`\t\t\tname: '${config.name} Livery',`,
-		`\t\t\ttagline: '${config.subtitle}',`,
+		`\t\t\tname: '${escapedName} Livery',`,
+		`\t\t\ttagline: '${escapedSubtitle}',`,
 		`\t\t\tprimaryHullRed: '#f1f5f9',`,
 		`\t\t\tsecondaryTrimGreen: '${config.shipSecondaryTrim}',`,
 		`\t\t\temissiveCockpitBlue: '${config.starColors[13]}',`,
@@ -299,9 +288,10 @@ export function DevThemeBuilder() {
 
 	const handleCopyToClipboard = async (content: string, label: string) => {
 		try {
-			if (typeof navigator !== 'undefined' && navigator.clipboard) {
-				await navigator.clipboard.writeText(content)
+			if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+				throw new Error('Clipboard unavailable')
 			}
+			await navigator.clipboard.writeText(content)
 			presentToast({
 				message: `Copied ${label} to clipboard! Paste in chat to apply.`,
 				duration: 2500,
@@ -317,32 +307,50 @@ export function DevThemeBuilder() {
 	}
 
 	const handleApplyLiveSession = () => {
+		const rawId = config.id.trim() || 'custom_theme'
+		const resolvedId = (
+			rawId === '__proto__' || rawId === 'constructor' || rawId === 'prototype'
+				? 'custom_theme'
+				: rawId
+		) as StarPointsThemeId
+		const resolvedName = config.name.trim() || 'Custom Theme'
+		const sanitizedStarColors = {
+			1: formatRgbToHex(...parseHexToRgb(config.starColors[1])),
+			2: formatRgbToHex(...parseHexToRgb(config.starColors[2])),
+			3: formatRgbToHex(...parseHexToRgb(config.starColors[3])),
+			5: formatRgbToHex(...parseHexToRgb(config.starColors[5])),
+			8: formatRgbToHex(...parseHexToRgb(config.starColors[8])),
+			13: formatRgbToHex(...parseHexToRgb(config.starColors[13])),
+		}
+		const sanitizedTrim = formatRgbToHex(
+			...parseHexToRgb(config.shipSecondaryTrim),
+		)
 		const fullThemeDefinition: StarPointsThemeDefinition = {
-			id: config.id as StarPointsThemeId,
-			name: config.name,
+			id: resolvedId,
+			name: resolvedName,
 			subtitle: config.subtitle,
 			description: config.description,
-			starColors: config.starColors,
+			starColors: sanitizedStarColors,
 			shipSkinId: config.shipSkinId,
 			shipPalette: {
 				id: config.shipSkinId,
-				name: `${config.name} Livery`,
+				name: `${resolvedName} Livery`,
 				tagline: config.subtitle,
 				primaryHullRed: '#f1f5f9',
-				secondaryTrimGreen: config.shipSecondaryTrim,
-				emissiveCockpitBlue: config.starColors[13],
+				secondaryTrimGreen: sanitizedTrim,
+				emissiveCockpitBlue: sanitizedStarColors[13],
 				outlineDark: '#09090b',
 				hullPrimary: '#1e293b',
 				hullSecondary: '#334155',
 				hullHighlight: '#ffffff',
-				accentStripe: config.shipSecondaryTrim,
-				cockpitGlow: config.starColors[13],
-				thrusterPlume: config.starColors[8],
+				accentStripe: sanitizedTrim,
+				cockpitGlow: sanitizedStarColors[13],
+				thrusterPlume: sanitizedStarColors[8],
 			},
 		}
 
 		registerRuntimeStarPointsTheme(fullThemeDefinition)
-		applyThemeColorsToDocument(config.starColors, config.id)
+		setActiveStarPointsThemeId(resolvedId)
 
 		presentToast({
 			message: `Theme applied to current session! Visit /home or /loadout to inspect.`,
@@ -544,14 +552,16 @@ export function DevThemeBuilder() {
 										>
 											<div className="flex items-center gap-2.5 min-w-0">
 												<div className="h-10 w-10 shrink-0 flex items-center justify-center drop-shadow">
-													<PlanetAsset
-														size={36}
-														todo={{
-															id: `builder-preview-${tier}`,
-															title: metadata.celestialName,
-															starPoints: tier,
-														}}
-													/>
+													<ErrorBoundary fallback={null}>
+														<PlanetAsset
+															size={36}
+															todo={{
+																id: `builder-preview-${tier}`,
+																title: metadata.celestialName,
+																starPoints: tier,
+															}}
+														/>
+													</ErrorBoundary>
 												</div>
 												<div className="min-w-0">
 													<div className="text-xs font-bold text-white flex items-center gap-1.5">
@@ -571,7 +581,11 @@ export function DevThemeBuilder() {
 												<input
 													type="color"
 													aria-label={`Color for ${metadata.label}`}
-													value={currentColor}
+													value={
+														/^#[0-9a-fA-F]{6}$/.test(currentColor)
+															? currentColor
+															: '#ffffff'
+													}
 													onChange={event => handleColorChange(tier, event.target.value)}
 													className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0 p-0"
 												/>
@@ -674,7 +688,11 @@ export function DevThemeBuilder() {
 											<input
 												type="color"
 												aria-label="Secondary trim accent color"
-												value={config.shipSecondaryTrim}
+												value={
+													/^#[0-9a-fA-F]{6}$/.test(config.shipSecondaryTrim)
+														? config.shipSecondaryTrim
+														: '#ffffff'
+												}
 												onChange={event =>
 													setConfig({
 														...config,
@@ -700,13 +718,15 @@ export function DevThemeBuilder() {
 
 								<div className="flex flex-col items-center justify-center p-6 rounded-2xl bg-gradient-to-b from-[#050b14] to-[#020509] border border-neutral-800/80">
 									<div className="h-32 flex items-center justify-center">
-										<ModularStarship
-											loadout={{
-												hullArchetype: previewArchetypeId,
-												skinId: config.shipSkinId,
-											}}
-											size={96}
-										/>
+										<ErrorBoundary fallback={<span className="text-xs text-neutral-400">Preview unavailable</span>}>
+											<ModularStarship
+												loadout={{
+													hullArchetype: previewArchetypeId,
+													skinId: config.shipSkinId,
+												}}
+												size={96}
+											/>
+										</ErrorBoundary>
 									</div>
 									<span className="text-xs font-mono text-neutral-400 mt-2">
 										{SHIP_SOCKET_MANIFESTS[previewArchetypeId]?.name}

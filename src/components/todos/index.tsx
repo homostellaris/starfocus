@@ -22,11 +22,15 @@ import {
 	type PropsWithChildren,
 } from 'react'
 import { cn } from '../common/cn'
-import PlanetAsset from '../assets/PlanetAsset'
+import ErrorBoundary from '../ErrorBoundary'
+import PlanetAsset from '../visuals/PlanetCanvas'
 import { StarRoleIcon } from '../common/StarRoleIcon'
 import starScale from '../common/starScale'
 import type { StarRole, Todo as TodoType, Visit, WayfinderMeta } from '../db'
-import { useStarPointsTheme } from '../theme/starPointsThemes'
+import {
+	snapToStarPointTier,
+	useStarPointsTheme,
+} from '../theme/starPointsThemes'
 import { useDebug } from '../useDebug'
 
 function isIosPlatform(): boolean {
@@ -66,7 +70,6 @@ export const TodoListItem = forwardRef<
 
 	return (
 		<div
-			key={todo.id}
 			ref={ref}
 			id={`todo-${todo.id}`}
 			data-todo-id={todo.id}
@@ -75,9 +78,9 @@ export const TodoListItem = forwardRef<
 			<IonItem
 				button
 				className={cn(
-					'[--inner-padding-top:0.5rem] [--inner-padding-bottom:0.5rem]',
+					'[--inner-padding-top:0.5rem] [--inner-padding-bottom:0.5rem] [--background:var(--ion-item-background,#1c1c1e)]',
 					isPickedForToday &&
-						'border-l-2 border-amber-400 [--background:rgba(245,158,11,0.08)]',
+						'border-l-2 border-amber-400 [--background:#262117]',
 				)}
 				detail={false}
 				data-class="todo"
@@ -97,7 +100,8 @@ export const TodoListItem = forwardRef<
 					<span
 						className={cn(
 							'!font-mono grow-0 min-w-[2ch] text-base',
-							starScale[starPoints]?.textColor,
+							(starScale[starPoints] ?? starScale[snapToStarPointTier(starPoints)])
+								?.textColor,
 						)}
 						data-star-points={starPoints}
 						slot="start"
@@ -168,6 +172,7 @@ export function TodoCard({
 	starRole,
 	isPickedForToday = false,
 	isPlanningMode: _isPlanningMode = false,
+	themeId: providedThemeId,
 	className,
 	...props
 }: {
@@ -175,8 +180,10 @@ export function TodoCard({
 	starRole?: StarRole
 	isPickedForToday?: boolean
 	isPlanningMode?: boolean
+	themeId?: string
 } & ComponentProps<typeof IonCard>) {
-	const { themeId } = useStarPointsTheme()
+	const { themeId: activeThemeId } = useStarPointsTheme()
+	const themeId = providedThemeId ?? activeThemeId
 	const starPoints =
 		typeof todo.starPoints === 'number' &&
 		Number.isFinite(todo.starPoints) &&
@@ -187,9 +194,9 @@ export function TodoCard({
 	return (
 		<IonCard
 			className={cn(
-				'w-fit max-w-full cursor-pointer ion-no-margin',
+				'w-fit max-w-full cursor-pointer ion-no-margin [--background:var(--ion-card-background,#1c1c1e)]',
 				isPickedForToday &&
-					'border-l-2 border-amber-400 [--background:rgba(245,158,11,0.08)]',
+					'border-l-2 border-amber-400 [--background:#262117]',
 				className,
 			)}
 			data-class="todo"
@@ -198,17 +205,19 @@ export function TodoCard({
 		>
 			<IonCardHeader className="min-w-0 px-3 py-2">
 				<IonCardTitle className="flex h-5 min-w-0 items-center gap-2 text-sm leading-5">
-					<PlanetAsset
-						size={22}
-						className="shrink-0"
-						themeId={themeId}
-						todo={todo}
-					/>
+					<ErrorBoundary fallback={null}>
+						<PlanetAsset
+							size={22}
+							className="shrink-0"
+							themeId={themeId}
+							todo={todo}
+						/>
+					</ErrorBoundary>
 					{starPoints !== undefined && (
 						<span
 							className={cn(
 								'inline-flex h-5 shrink-0 items-center !font-mono text-base leading-none',
-								starScale[starPoints]?.textColor,
+								starScale[snapToStarPointTier(starPoints)]?.textColor,
 							)}
 							data-star-points={starPoints}
 						>
@@ -248,6 +257,8 @@ export function DatabaseCards({
 	todayPickedTodoIdSet?: Set<string>
 	onTodoClick: (todo: TodoType) => void
 }) {
+	const { themeId } = useStarPointsTheme()
+
 	return (
 		<section id="database">
 			<IonGrid className="ion-no-padding ion-margin-vertical">
@@ -266,6 +277,7 @@ export function DatabaseCards({
 							starRole={
 								todo.starRole ? starRoleById?.get(todo.starRole) : undefined
 							}
+							themeId={themeId}
 							todo={todo}
 						/>
 					))}

@@ -30,6 +30,7 @@ function stubDatabase(databaseTodos: Todo[] = []) {
 	activeSpies.push(
 		pruneWayfinderSpy,
 		pruneTodaySpy,
+		spyOn(db.loadout, 'toArray').mockResolvedValue([]),
 		spyOn(db.starRoles, 'toArray').mockResolvedValue([]),
 		spyOn(db.starRoleGroups, 'toArray').mockResolvedValue([]),
 		spyOn(db.starRolesOrder, 'toArray').mockResolvedValue([]),

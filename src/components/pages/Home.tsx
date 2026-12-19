@@ -45,6 +45,7 @@ import React, {
 } from 'react'
 import { cn } from '../common/cn'
 import { Header } from '../common/Header'
+import { PixelStarfieldBackdrop } from '../visuals/StarfieldBackdrop'
 import Placeholder from '../common/Placeholder'
 import { StarRoleIcon } from '../common/StarRoleIcon'
 import {
@@ -97,6 +98,17 @@ import { PEEK_BREAKPOINT, Search } from '../search'
 import { Journey } from '../starship/Journey'
 import { useHelp } from '../common/HelpContext'
 import SpaceArcadeCanvas from '../arcade/SpaceArcadeCanvas'
+import {
+	ARCADE_ENTER_DURATION_MS,
+	ARCADE_EXIT_DURATION_MS,
+	type ArcadeStageSnapshot,
+	type ArcadeTransitionPhase,
+	computeChromeSlideRatio,
+	computeProductivityOverlayOpacity,
+	isEditableKeyboardTarget,
+	resolveVisibleStarshipDock,
+} from '../arcade/transition'
+import { clampUnit, normalizeAngleDegrees } from '../visuals/math'
 
 const Home = () => {
 	const searchModalRef = useRef<HTMLIonModalElement>(null)
@@ -144,13 +156,190 @@ function HomeShell({
 }) {
 	const starRoles = useLiveQuery(() => db.starRoles.toArray())
 	const { isPlanningMode, selectedForTodayCount, setIsPlanningMode } = useView()
-	const { headerTitle, onPointerDown, overlayProps } =
-		useStarRoleSwipe(starRoles)
+	const {
+		headerTitle,
+		onPointerDown,
+		overlayProps,
+		starfieldParallaxUnits,
+		isRoleSwipeTransitionActive,
+		contentOpacity,
+	} = useStarRoleSwipe(starRoles)
+
+	const [arcadePhase, setArcadePhase] =
+		useState<ArcadeTransitionPhase>('inactive')
+	const [arcadeTransitionProgress, setArcadeTransitionProgress] = useState(0)
+	const [arcadeStageSnapshot, setArcadeStageSnapshot] =
+		useState<ArcadeStageSnapshot | null>(null)
+	const [arcadeLaunchVelocity, setArcadeLaunchVelocity] = useState<
+		{ vx: number; vy: number } | undefined
+	>(undefined)
+	const [arcadeLaunchRotationDegrees, setArcadeLaunchRotationDegrees] =
+		useState<number>(0)
+	const arcadePhaseRef = useRef<ArcadeTransitionPhase>(arcadePhase)
+	const arcadeTransitionProgressRef = useRef<number>(arcadeTransitionProgress)
+	const arcadeExitStartProgressRef = useRef<number>(0)
+
+	useEffect(() => {
+		arcadePhaseRef.current = arcadePhase
+	}, [arcadePhase])
+
+	useEffect(() => {
+		arcadeTransitionProgressRef.current = arcadeTransitionProgress
+	}, [arcadeTransitionProgress])
+
+	const isArcadeMode = arcadePhase !== 'inactive'
+
+	const captureLiveArcadeViewport = useCallback(() => {
+		const stageWidth =
+			typeof window !== 'undefined' ? window.innerWidth : 920
+		const stageHeight =
+			typeof window !== 'undefined' ? window.innerHeight : 640
+		const starshipElement =
+			typeof document !== 'undefined'
+				? document.getElementById('starship')
+				: null
+		const starshipRect = starshipElement?.getBoundingClientRect() ?? null
+		const shipDock = resolveVisibleStarshipDock({
+			starshipRect,
+			stageWidth,
+			stageHeight,
+		})
+
+		return {
+			stageWidth,
+			stageHeight,
+			shipDock,
+		}
+	}, [])
+
+	const handleLaunchArcade = useCallback(
+		(initialVelocity?: { vx: number; vy: number }) => {
+			if (arcadePhaseRef.current !== 'inactive') {
+				return
+			}
+
+			const { stageWidth, stageHeight, shipDock } = captureLiveArcadeViewport()
+			const launchVelocity = initialVelocity ?? { vx: 155, vy: -80 }
+			const launchAngleDegrees = normalizeAngleDegrees(
+				(Math.atan2(launchVelocity.vx, -launchVelocity.vy) * 180) / Math.PI,
+			)
+
+			arcadePhaseRef.current = 'entering'
+			arcadeTransitionProgressRef.current = 0
+			arcadeExitStartProgressRef.current = 0
+			setArcadeStageSnapshot({
+				stageWidth,
+				stageHeight,
+				shipDock,
+				planetAnchors: {},
+			})
+			setArcadeLaunchVelocity(launchVelocity)
+			setArcadeLaunchRotationDegrees(Math.round(launchAngleDegrees))
+			setArcadeTransitionProgress(0)
+			setArcadePhase('entering')
+		},
+		[captureLiveArcadeViewport],
+	)
+
+	const handleRequestExitArcade = useCallback(() => {
+		if (
+			arcadePhaseRef.current === 'inactive' ||
+			arcadePhaseRef.current === 'exiting'
+		) {
+			return
+		}
+
+		// Re-measure live #starship dock so window resizes or orientation changes mid-Arcade still dock accurately.
+		const { stageWidth, stageHeight, shipDock } = captureLiveArcadeViewport()
+		const initialExitProgress =
+			arcadePhaseRef.current === 'entering'
+				? clampUnit(1 - arcadeTransitionProgressRef.current)
+				: 0
+
+		arcadePhaseRef.current = 'exiting'
+		arcadeTransitionProgressRef.current = initialExitProgress
+		arcadeExitStartProgressRef.current = initialExitProgress
+		setArcadeStageSnapshot(previousSnapshot => ({
+			stageWidth,
+			stageHeight,
+			shipDock,
+			planetAnchors: previousSnapshot?.planetAnchors ?? {},
+		}))
+		setArcadeTransitionProgress(initialExitProgress)
+		setArcadePhase('exiting')
+	}, [captureLiveArcadeViewport])
+
+	useEffect(() => {
+		if (arcadePhase !== 'entering' && arcadePhase !== 'exiting') return
+
+		const durationMilliseconds =
+			arcadePhase === 'entering'
+				? ARCADE_ENTER_DURATION_MS
+				: ARCADE_EXIT_DURATION_MS
+		const initialProgress =
+			arcadePhase === 'exiting' ? arcadeExitStartProgressRef.current : 0
+		const remainingDurationMilliseconds = Math.max(
+			1,
+			durationMilliseconds * (1 - initialProgress),
+		)
+		const startedAt = performance.now()
+		let animationFrameIdentifier: number
+
+		const stepPhase = (nowTimestamp: number) => {
+			const elapsedRatio = clampUnit(
+				(nowTimestamp - startedAt) / remainingDurationMilliseconds,
+			)
+			const ratio = initialProgress + (1 - initialProgress) * elapsedRatio
+			arcadeTransitionProgressRef.current = ratio
+			setArcadeTransitionProgress(ratio)
+
+			if (ratio >= 1) {
+				if (arcadePhase === 'entering') {
+					arcadePhaseRef.current = 'active'
+					setArcadePhase('active')
+				} else {
+					arcadePhaseRef.current = 'inactive'
+					arcadeTransitionProgressRef.current = 0
+					arcadeExitStartProgressRef.current = 0
+					setArcadePhase('inactive')
+					setArcadeTransitionProgress(0)
+				}
+				return
+			}
+
+			animationFrameIdentifier = requestAnimationFrame(stepPhase)
+		}
+
+		animationFrameIdentifier = requestAnimationFrame(stepPhase)
+		return () => {
+			cancelAnimationFrame(animationFrameIdentifier)
+		}
+	}, [arcadePhase])
+
+	const chromeSlideRatio = computeChromeSlideRatio({
+		phase: arcadePhase,
+		progress: arcadeTransitionProgress,
+	})
 
 	return (
-		<IonPage id="main-content">
+		<IonPage
+			id="main-content"
+			className="bg-[#09090d]"
+		>
+			<PixelStarfieldBackdrop
+				parallaxUnits={starfieldParallaxUnits}
+				isDragging={isRoleSwipeTransitionActive}
+			/>
 			<Header
 				title={isPlanningMode ? 'Planning' : headerTitle}
+				headerClassName={isArcadeMode ? 'pointer-events-none' : undefined}
+				headerStyle={{
+					transform:
+						chromeSlideRatio > 0
+							? `translateY(${-chromeSlideRatio * 100}%)`
+							: undefined,
+					willChange: isArcadeMode ? 'transform' : undefined,
+				}}
 				toolbarClassName={
 					isPlanningMode
 						? 'border-b border-amber-400/40 [--background:rgba(245,158,11,0.08)]'
@@ -168,8 +357,79 @@ function HomeShell({
 				onContentPointerDown={onPointerDown}
 				openSearchRef={openSearchRef}
 				starRoles={starRoles}
+				contentOpacity={contentOpacity}
+				isRoleSwipeTransitionActive={isRoleSwipeTransitionActive}
+				arcadePhase={arcadePhase}
+				arcadeTransitionProgress={arcadeTransitionProgress}
+				onLaunchArcade={handleLaunchArcade}
+				onRequestExitArcade={handleRequestExitArcade}
 			/>
-			<div className="absolute hidden xl:block bottom-4 left-4">
+			{isArcadeMode && (
+				<div
+					data-testid="home-arcade-stage"
+					data-arcade-phase={arcadePhase}
+					className="fixed inset-0 z-30"
+				>
+					<ErrorBoundary
+						fallback={
+							<div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#09090d]/90 p-6 text-center text-sm text-neutral-300">
+								<p>Arcade canvas encountered an unexpected error.</p>
+								<IonButton
+									size="small"
+									color="danger"
+									fill="outline"
+									onClick={() => setArcadePhase('inactive')}
+								>
+									Exit Arcade Mode
+								</IonButton>
+							</div>
+						}
+					>
+						<SpaceArcadeCanvas
+							active={arcadePhase === 'active' || arcadePhase === 'entering'}
+							transitionPhase={arcadePhase}
+							transitionProgress={arcadeTransitionProgress}
+							transparentBackground={true}
+							showPlanets={false}
+							initialBounds={
+								arcadeStageSnapshot
+									? {
+											width: arcadeStageSnapshot.stageWidth,
+											height: arcadeStageSnapshot.stageHeight,
+										}
+									: undefined
+							}
+							todos={[]}
+							starRoles={starRoles ?? []}
+							shipDockPosition={arcadeStageSnapshot?.shipDock}
+							initialShipPosition={
+								arcadeStageSnapshot
+									? {
+											x: arcadeStageSnapshot.shipDock.x,
+											y: arcadeStageSnapshot.shipDock.y,
+											rotationDegrees: arcadeLaunchRotationDegrees,
+										}
+									: undefined
+							}
+							initialVelocity={arcadeLaunchVelocity}
+							onExitArcade={handleRequestExitArcade}
+							className="h-full w-full"
+						/>
+					</ErrorBoundary>
+				</div>
+			)}
+			<div
+				className={`absolute z-10 hidden xl:block bottom-4 left-4 ${
+					isArcadeMode ? 'pointer-events-none' : ''
+				}`}
+				style={{
+					transform:
+						chromeSlideRatio > 0
+							? `translateY(${chromeSlideRatio * 120}px)`
+							: undefined,
+					willChange: isArcadeMode ? 'transform' : undefined,
+				}}
+			>
 				<Mood />
 			</div>
 			<Search
@@ -189,6 +449,12 @@ export const TodoLists = ({
 	onContentPointerDown,
 	openSearchRef,
 	starRoles,
+	contentOpacity = 1,
+	isRoleSwipeTransitionActive = false,
+	arcadePhase = 'inactive',
+	arcadeTransitionProgress = 0,
+	onLaunchArcade,
+	onRequestExitArcade,
 }: {
 	onContentPointerDown: (event: PointerEvent) => void
 	openSearchRef: RefObject<
@@ -200,6 +466,12 @@ export const TodoLists = ({
 		| null
 	>
 	starRoles: StarRole[] | undefined
+	contentOpacity?: number
+	isRoleSwipeTransitionActive?: boolean
+	arcadePhase?: ArcadeTransitionPhase
+	arcadeTransitionProgress?: number
+	onLaunchArcade?: (initialVelocity?: { vx: number; vy: number }) => void
+	onRequestExitArcade?: () => void
 }) => {
 	const posthog = usePostHog()
 	// Initial loading & scrolling stuff
@@ -500,71 +772,32 @@ export const TodoLists = ({
 		}
 	}, [nextTodo, setNextTodoPosition, data]) // The todos dep is used as an imperfect proxy for one the position of the next todo changes
 
-	// Keyboard shortcut stuff
-	const [isArcadeMode, setIsArcadeMode] = useState(false)
-	const [arcadeLaunchVelocity, setArcadeLaunchVelocity] = useState<
-		{ vx: number; vy: number } | undefined
-	>(undefined)
-	const [anchoredPlanetPositions, setAnchoredPlanetPositions] = useState<
-		Record<string, { x: number; y: number }>
-	>({})
+	const arcadePhaseRef = useRef<ArcadeTransitionPhase>(arcadePhase)
+	useEffect(() => {
+		arcadePhaseRef.current = arcadePhase
+	}, [arcadePhase])
 
-	const handleLaunchArcade = useCallback(
-		(initialVelocity?: { vx: number; vy: number }) => {
-			if (typeof document !== 'undefined') {
-				const captured: Record<string, { x: number; y: number }> = {}
-				const elements = document.querySelectorAll('[data-todo-id]')
-				elements.forEach(element => {
-					const todoId = element.getAttribute('data-todo-id')
-					if (!todoId) return
-					const rect = element.getBoundingClientRect()
-					if (rect.width > 0 && rect.height > 0) {
-						captured[todoId] = {
-							x: Math.max(80, Math.min(840, rect.left + rect.width * 0.35)),
-							y: Math.max(70, Math.min(480, rect.top + rect.height / 2)),
-						}
-					}
-				})
-				setAnchoredPlanetPositions(captured)
-			}
-			setArcadeLaunchVelocity(initialVelocity)
-			setIsArcadeMode(true)
-		},
-		[],
-	)
-
-	const arcadeSectorTodos = useMemo(() => {
-		const combined = [...(data?.wayfinder ?? []), ...(data?.database ?? [])]
-		if (combined.length > 0) {
-			return combined
-		}
-		return [
-			{
-				id: 'sector-beacon-alpha',
-				title: 'Create your first Wayfinder objective',
-				starPoints: 5,
-			},
-			{
-				id: 'sector-beacon-beta',
-				title: 'Explore deep work planets in StarFocus',
-				starPoints: 13,
-			},
-		]
-	}, [data?.database, data?.wayfinder])
+	const isArcadeMode = arcadePhase !== 'inactive'
+	const [todayIsoDate] = useState(() => new Date().toISOString().split('T')[0])
 
 	useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {
-			if (event.target !== document.body) return
+			if (isEditableKeyboardTarget(event.target)) return
 
 			if (event.key === 'g' || event.key === 'G') {
 				event.preventDefault()
-				setIsArcadeMode(previous => {
-					if (!previous) {
-						handleLaunchArcade()
-					}
-					return !previous
-				})
-			} else if (event.key === 'c') {
+				if (arcadePhaseRef.current !== 'inactive') {
+					onRequestExitArcade?.()
+				} else {
+					onLaunchArcade?.()
+				}
+				return
+			}
+
+			if (arcadePhaseRef.current !== 'inactive') return
+			if (event.target !== document.body) return
+
+			if (event.key === 'c') {
 				event.preventDefault()
 				openCreateTodoModal()
 				if (fab.current) fab.current.activated = true
@@ -599,8 +832,9 @@ export const TodoLists = ({
 	}, [
 		contentRef,
 		fab,
-		handleLaunchArcade,
 		nextTodoPosition,
+		onLaunchArcade,
+		onRequestExitArcade,
 		openCreateTodoModal,
 		posthog,
 		showDatabaseSection,
@@ -834,107 +1068,122 @@ export const TodoLists = ({
 			return
 		}
 
-		contentElement.addEventListener('pointerdown', onContentPointerDown)
+		const handleGuardedPointerDown = (event: PointerEvent) => {
+			if (arcadePhaseRef.current !== 'inactive') return
+			const target = event.target
+			if (target instanceof HTMLElement && target.closest('#starship')) {
+				return
+			}
+			onContentPointerDown(event)
+		}
+
+		contentElement.addEventListener('pointerdown', handleGuardedPointerDown)
 		return () => {
-			contentElement.removeEventListener('pointerdown', onContentPointerDown)
+			contentElement.removeEventListener('pointerdown', handleGuardedPointerDown)
 		}
 	}, [onContentPointerDown])
 
+	const fabSlideRatio = computeChromeSlideRatio({
+		phase: arcadePhase,
+		progress: arcadeTransitionProgress,
+	})
+	const productivityArcadeOpacity = computeProductivityOverlayOpacity({
+		phase: arcadePhase,
+		progress: arcadeTransitionProgress,
+	})
+	const effectiveProductivityOpacity = isArcadeMode
+		? productivityArcadeOpacity
+		: contentOpacity
+
 	return (
 		<IonContent
-			className="relative touch-pan-y"
+			className="relative z-[1] touch-pan-y [--background:transparent]"
 			ref={contentRef}
+			scrollY={!isArcadeMode}
 			onIonScroll={() => setIsScrolling(true)}
 			onIonScrollEnd={() => setIsScrolling(false)}
 			scrollEvents={true}
 		>
 			<IonFab
-				className="left-0 lg:left-[calc((100vw/12*3)-56px)] bottom-0"
+				data-testid="home-fab-group"
+				className={`left-0 lg:left-[calc((100vw/12*3)-56px)] bottom-0 ${
+					isArcadeMode ? 'pointer-events-none' : ''
+				}`}
+				style={{
+					transform:
+						fabSlideRatio > 0
+							? `translateY(${fabSlideRatio * 180}px)`
+							: undefined,
+					willChange: isArcadeMode ? 'transform' : undefined,
+				}}
 				slot="fixed"
 				horizontal="start"
 				vertical="bottom"
 			>
-				<div className="flex flex-col lg:flex-row items-center lg:items-end gap-1 lg:-translate-x-[calc(100%-56px)]">
-					<div className="flex flex-col lg:flex-row items-center gap-1">
-						<IonButton
-							onClick={
-								isScrolling
-									? () => {
-											const y = nextTodoPosition ? nextTodoPosition.top + 32 : 0
-											contentRef.current?.scrollToPoint(undefined, y, 500)
-										}
-									: () => openSearchRef.current?.(false)
-							}
-							shape="round"
-							size="small"
-						>
-							<IonIcon slot="icon-only" icon={isScrolling ? rocketSharp : searchSharp} />
-						</IonButton>
-						<IonButton
-							id="view-menu-button"
-							onClick={
-								isScrolling && showDatabaseSection
-									? () =>
-											document
-												.getElementById('database')
-												?.scrollIntoView({ behavior: 'smooth' })
-									: () => menuController.toggle('start')
-							}
-							shape="round"
-							size="small"
-							color="secondary"
-						>
-							<IonIcon
-								slot="icon-only"
-								icon={
-									isScrolling && showDatabaseSection ? snowSharp : filterSharp
-								}
-							></IonIcon>
-						</IonButton>
-					</div>
-					<IonFabButton
-						color="success"
-						onClick={openCreateTodoModal}
+				<div className="flex flex-col items-center">
+					<IonButton
+						onClick={
+							isScrolling
+								? () => {
+										const y = nextTodoPosition ? nextTodoPosition.top + 32 : 0
+										contentRef.current?.scrollToPoint(undefined, y, 500)
+									}
+								: () => openSearchRef.current?.(false)
+						}
+						shape="round"
 						size="small"
 					>
-						<IonIcon icon={add}></IonIcon>
-					</IonFabButton>
-				</div>
-			</IonFab>
-			{isArcadeMode && (
-				<div
-					data-testid="home-arcade-stage"
-					className="fixed inset-x-0 top-14 bottom-0 z-30 p-3 sm:p-6"
-				>
-					<SpaceArcadeCanvas
-						active={isArcadeMode}
-						todos={arcadeSectorTodos}
-						starRoles={starRoles ?? []}
-						anchoredPositions={anchoredPlanetPositions}
-						initialVelocity={arcadeLaunchVelocity}
-						onExitArcade={() => setIsArcadeMode(false)}
-						onSelectTodoPlanet={todoId => {
-							const matched = arcadeSectorTodos.find(
-								candidate => candidate.id === todoId,
-							)
-							if (matched && (data?.wayfinder?.length || data?.database?.length)) {
-								setIsArcadeMode(false)
-								presentTodoActionSheet(matched)
+						<IonIcon
+							slot="icon-only"
+							icon={isScrolling ? rocketSharp : searchSharp}
+						/>
+					</IonButton>
+					<IonButton
+						id="view-menu-button"
+						onClick={
+							isScrolling && showDatabaseSection
+								? () =>
+										document
+											.getElementById('database')
+											?.scrollIntoView({ behavior: 'smooth' })
+								: () => menuController.toggle('start')
+						}
+						shape="round"
+						size="small"
+						color="secondary"
+					>
+						<IonIcon
+							slot="icon-only"
+							icon={
+								isScrolling && showDatabaseSection ? snowSharp : filterSharp
 							}
-						}}
-						className="h-full w-full shadow-2xl"
-					/>
+						></IonIcon>
+					</IonButton>
 				</div>
-			)}
+				<IonFabButton
+					color="success"
+					onClick={openCreateTodoModal}
+					size="small"
+				>
+					<IonIcon icon={add}></IonIcon>
+				</IonFabButton>
+			</IonFab>
 			<div
 				id="home-productivity-overlay"
 				data-testid="home-productivity-overlay"
 				data-arcade-mode={String(isArcadeMode)}
-				style={{ opacity: isArcadeMode ? 0 : 1 }}
+				data-role-swipe-active={String(isRoleSwipeTransitionActive)}
+				style={{
+					opacity: effectiveProductivityOpacity,
+					transition:
+						isRoleSwipeTransitionActive || isArcadeMode ? 'none' : undefined,
+				}}
 				className={
 					isArcadeMode
-						? 'pointer-events-none h-full opacity-0 transition-opacity duration-300'
-						: 'h-full opacity-100 transition-opacity duration-300'
+						? 'pointer-events-none relative z-[1] h-full will-change-[opacity]'
+						: isRoleSwipeTransitionActive
+							? 'relative z-[1] h-full will-change-[opacity]'
+							: 'relative z-[1] h-full transition-opacity duration-300'
 				}
 			>
 			<IonGrid className="flex flex-col min-h-full ion-no-padding">
@@ -945,12 +1194,15 @@ export const TodoLists = ({
 						sizeMd="3"
 						sizeLg="3"
 					>
-						<Journey
-							commonAncestor={contentRef}
-							onLaunchArcade={handleLaunchArcade}
-							todos={journeyTodos}
-							activeTodoId={data?.wayfinder?.[0]?.id}
-						/>
+						<ErrorBoundary fallback={null}>
+							<Journey
+								commonAncestor={contentRef}
+								onLaunchArcade={onLaunchArcade}
+								todos={journeyTodos}
+								activeTodoId={data?.wayfinder?.[0]?.id}
+								hideStarship={isArcadeMode}
+							/>
+						</ErrorBoundary>
 					</IonCol>
 					<IonCol
 						className="min-w-0 flex-1 pb-20"
@@ -992,7 +1244,7 @@ export const TodoLists = ({
 								)}
 								<IonList
 									className={cn(
-										'relative mr-1 [contain:none] ion-no-padding',
+										'relative mr-1 [contain:none] ion-no-padding bg-[var(--ion-item-background,#1c1c1e)]',
 										isTodayPlanningView && 'mt-8',
 									)}
 									id="log-and-wayfinder"
@@ -1072,11 +1324,7 @@ export const TodoLists = ({
 												logGroups.map(group => (
 													<IonItemGroup key={group.shortLabel}>
 														<JourneyLabel>
-															<TimeInfo
-																datetime={
-																	new Date().toISOString().split('T')[0]
-																}
-															>
+															<TimeInfo datetime={todayIsoDate}>
 																<span
 																	className="inline lg:hidden"
 																	title={group.shortLabel}
@@ -1100,7 +1348,7 @@ export const TodoLists = ({
 									<IonItemGroup>
 										<JourneyLabel>
 											<TimeInfo
-												datetime={new Date().toISOString().split('T')[0]}
+												datetime={todayIsoDate}
 												key="today"
 											>
 												<span
@@ -1225,7 +1473,7 @@ export const TodoLists = ({
 								{showDatabaseSection && (
 									<>
 										{(data.database.length === 0 || helpEnabled) && (
-											<div className="bg-[--ion-item-background]">
+											<div className="bg-[var(--ion-item-background,#1c1c1e)]">
 												<Placeholder heading="Database">
 													A searchable database of future possible objectives,
 													as infinite as the cosmos itself. You will never

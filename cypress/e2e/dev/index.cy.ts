@@ -20,6 +20,7 @@ it('navigates from developer hub to theme showcase and component catalog', () =>
 	cy.get('a[href="/dev/components/sync-status"]').should('exist')
 
 	cy.visit('/dev')
+	cy.get('a[href="/dev/transitions"]').should('exist')
 	cy.get('a[href="/dev/components/celestial-body"]').should('exist')
 	cy.get('a[href="/dev/components/starship"]').should('exist')
 })

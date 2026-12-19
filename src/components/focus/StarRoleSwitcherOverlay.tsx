@@ -30,7 +30,7 @@ interface OverlayMoodPalette {
 const OVERLAY_MOOD_PALETTES: Record<Mode, OverlayMoodPalette> = {
 	chill: {
 		backdropGlow:
-			'radial-gradient(circle at 50% 48%, rgba(6, 182, 212, 0.24), rgba(96, 165, 250, 0.14) 34%, rgba(9, 9, 11, 0.96) 72%)',
+			'radial-gradient(circle at 50% 48%, rgba(6, 182, 212, 0.18), rgba(96, 165, 250, 0.08) 38%, transparent 72%)',
 		warpStreakStops:
 			'rgba(251, 113, 133, 0.45), rgba(232, 121, 249, 0.55), rgba(96, 165, 250, 0.85)',
 		emblemStreakStops: 'rgba(96, 165, 250, 0.9), rgba(167, 139, 250, 0.45)',
@@ -42,7 +42,7 @@ const OVERLAY_MOOD_PALETTES: Record<Mode, OverlayMoodPalette> = {
 	},
 	hype: {
 		backdropGlow:
-			'radial-gradient(circle at 50% 48%, rgba(244, 63, 94, 0.24), rgba(232, 121, 249, 0.14) 34%, rgba(9, 9, 11, 0.96) 72%)',
+			'radial-gradient(circle at 50% 48%, rgba(244, 63, 94, 0.18), rgba(232, 121, 249, 0.08) 38%, transparent 72%)',
 		warpStreakStops:
 			'rgba(96, 165, 250, 0.45), rgba(232, 121, 249, 0.55), rgba(251, 113, 133, 0.85)',
 		emblemStreakStops: 'rgba(251, 113, 133, 0.9), rgba(232, 121, 249, 0.45)',
@@ -120,7 +120,7 @@ export default function StarRoleSwitcherOverlay({
 			style={{ opacity: resolvedClosingOpacity }}
 		>
 			<div
-				className="absolute inset-0 bg-zinc-950 backdrop-blur-md"
+				className="absolute inset-0"
 				style={{
 					opacity: combinedBackdropOpacity,
 					backgroundImage: moodPalette.backdropGlow,

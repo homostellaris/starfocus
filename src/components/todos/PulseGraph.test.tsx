@@ -20,7 +20,7 @@ it('renders 14 daily bars scaled by visit count with the star point color', () =
 
 	const bars = Array.from(container.firstElementChild?.children ?? [])
 	expect(bars).toHaveLength(14)
-	expect(bars[0]?.className).toContain('bg-violet-200')
+	expect(bars[0]?.className).toContain('bg-[color:var(--star-5)]')
 	expect(bars[0]?.className).toContain('h-4')
 	expect(bars[1]?.className).toContain('h-2')
 	expect(bars[2]?.className).toContain('h-[2px]')

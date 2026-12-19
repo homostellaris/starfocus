@@ -1,8 +1,8 @@
-import React, { forwardRef } from 'react'
-import ModularStarship from '../assets/ModularStarship'
-import type { ShipLoadoutConfig } from '../assets/types'
+import React, { forwardRef, useMemo } from 'react'
+import ModularStarship from '../visuals/StarshipCanvas'
+import type { ShipLoadoutConfig } from '../visuals/ships'
 import { useStarPointsTheme } from '../theme/starPointsThemes'
-import { useStarshipCustomization } from '../starship/useStarshipCustomization'
+import { useStarshipCustomization } from '../starship/customization'
 import { cn } from './cn'
 
 const Starship = forwardRef<
@@ -11,6 +11,9 @@ const Starship = forwardRef<
 		className?: string
 		size?: number
 		rotationDegrees?: number
+		turntableYawDegrees?: number
+		turntablePitchDegrees?: number
+		thrusterFrame?: number
 		thrusterActive?: boolean
 		loadout?: Partial<ShipLoadoutConfig>
 		onDoubleClick?: React.MouseEventHandler<HTMLDivElement>
@@ -20,6 +23,9 @@ const Starship = forwardRef<
 		className,
 		size = 56,
 		rotationDegrees = 0,
+		turntableYawDegrees,
+		turntablePitchDegrees,
+		thrusterFrame = 0,
 		thrusterActive = true,
 		loadout,
 		onDoubleClick,
@@ -28,10 +34,13 @@ const Starship = forwardRef<
 ) {
 	const { themeId } = useStarPointsTheme()
 	const { loadout: defaultLoadout } = useStarshipCustomization()
-	const effectiveLoadout = {
-		...defaultLoadout,
-		...loadout,
-	}
+	const effectiveLoadout = useMemo(
+		() => ({
+			...defaultLoadout,
+			...loadout,
+		}),
+		[defaultLoadout, loadout],
+	)
 
 	return (
 		<div
@@ -48,6 +57,9 @@ const Starship = forwardRef<
 				themeId={themeId}
 				size={size}
 				rotationDegrees={rotationDegrees}
+				turntableYawDegrees={turntableYawDegrees}
+				turntablePitchDegrees={turntablePitchDegrees}
+				thrusterFrame={thrusterFrame}
 				thrusterActive={thrusterActive}
 				onDoubleClick={onDoubleClick}
 			/>

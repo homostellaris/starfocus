@@ -6,8 +6,8 @@ import {
 	generateProceduralPlanetSpec,
 	resolveBiomePalette,
 	resolveCelestialClass,
-} from './planetGenerator'
-import PlanetAsset, { CelestialBody } from './PlanetAsset'
+} from './planets'
+import PlanetAsset, { CelestialBody } from './PlanetCanvas'
 
 test('resolveCelestialClass maps each Fibonacci starPoints tier (1, 2, 3, 5, 8, 13) to a distinct celestial body class', () => {
 	expect(resolveCelestialClass(1)).toBe('asteroid')
@@ -124,7 +124,7 @@ test('CelestialBody and PlanetAsset render raw celestial body data attributes an
 	expect(element.props['data-testid']).toBe('planet-asset')
 	expect(element.props['data-todo-id']).toBe('todo-star-8')
 	expect(element.props['data-celestial-class']).toBe('star')
-	expect(element.props['data-star-points']).toBe(8)
+	expect(element.props['data-celestial-points']).toBe(8)
 	expect(element.props['data-primary-color']).toBe(
 		STAR_POINTS_THEMES.redshift.starColors[8],
 	)
@@ -151,4 +151,10 @@ test('generateProceduralPlanetSpec clamps negative or above-13 starPoints to the
 	})
 	expect(extremeSpec.starPoints).toBe(13)
 	expect(extremeSpec.celestialClass).toBe('black_hole')
+
+	const invalidBiomeSpec = generateProceduralPlanetSpec({
+		todo: { id: 'bad-biome', title: 'Fallback Biome', starPoints: 5 },
+		biomeOverride: 'non_existent_biome' as any,
+	})
+	expect(invalidBiomeSpec.palette.highlight).toMatch(/^#[0-9a-fA-F]{6}$/)
 })

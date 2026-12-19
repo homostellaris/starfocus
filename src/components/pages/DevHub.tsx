@@ -24,10 +24,16 @@ import {
 	trashSharp,
 	planetSharp,
 	rocketSharp,
+	layersOutline,
 } from 'ionicons/icons'
 import { useState } from 'react'
 import { Header } from '../common/Header'
 import type { SeedDevDataSummary } from '../dev/seedDevData'
+import { PLANET_TRANSITION_MODES } from '../starship/motion'
+import {
+	STAR_POINTS_THEMES,
+	STAR_POINT_TIERS,
+} from '../theme/starPointsThemes'
 
 export default function DevHub() {
 	const isLocalDevSeederEnabled = process.env.NODE_ENV === 'development'
@@ -77,7 +83,7 @@ export default function DevHub() {
 				backHref="/home"
 				hideActions
 			/>
-			<IonContent fullscreen>
+			<IonContent>
 				<div className="mx-auto max-w-4xl px-4 py-8">
 					{/* Welcome Banner */}
 					<IonCard className="m-0 mb-8 border border-neutral-800 bg-neutral-900/60 backdrop-blur">
@@ -98,7 +104,19 @@ export default function DevHub() {
 										and review application architecture.
 									</p>
 								</div>
-								<div className="flex items-center gap-2">
+								<div className="flex flex-wrap items-center gap-2">
+									<IonButton
+										routerLink="/dev/transitions"
+										color="tertiary"
+										fill="solid"
+										size="small"
+									>
+										<IonIcon
+											slot="start"
+											icon={layersOutline}
+										/>
+										Transitions
+									</IonButton>
 									<IonButton
 										routerLink="/dev/components"
 										color="primary"
@@ -418,30 +436,17 @@ export default function DevHub() {
 									</p>
 									{/* Color Preview Swatches */}
 									<div className="mb-4 flex items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-950 p-3">
-										<div
-											className="h-6 w-6 rounded-full bg-[#ff7878]"
-											title="1 Point (#ff7878)"
-										/>
-										<div
-											className="h-6 w-6 rounded-full bg-[#f77baf]"
-											title="2 Points (#f77baf)"
-										/>
-										<div
-											className="h-6 w-6 rounded-full bg-[#5fbff7]"
-											title="3 Points (#5fbff7)"
-										/>
-										<div
-											className="h-6 w-6 rounded-full bg-[#e04573]"
-											title="5 Points (#e04573)"
-										/>
-										<div
-											className="h-6 w-6 rounded-full bg-[#2068ef]"
-											title="8 Points (#2068ef)"
-										/>
-										<div
-											className="h-6 w-6 rounded-full bg-[#9a7bf7]"
-											title="13 Points (#9a7bf7)"
-										/>
+										{STAR_POINT_TIERS.map(tier => {
+											const hex = STAR_POINTS_THEMES.redshift.starColors[tier]
+											return (
+												<div
+													key={tier}
+													className="h-6 w-6 rounded-full"
+													style={{ backgroundColor: hex }}
+													title={`${tier} ${tier === 1 ? 'Point' : 'Points'} (${hex})`}
+												/>
+											)
+										})}
 									</div>
 									<div className="space-y-1 text-xs text-neutral-400">
 										<p>• Star Point Progression Colors (Fibonacci 1-13)</p>
@@ -461,6 +466,53 @@ export default function DevHub() {
 									size="small"
 								>
 									<span>Explore Theme Showcase</span>
+									<IonIcon
+										slot="end"
+										icon={arrowForwardSharp}
+									/>
+								</IonButton>
+							</div>
+						</IonCard>
+
+						{/* Planet Transitions Study Card */}
+						<IonCard className="m-0 flex flex-col justify-between border border-neutral-800 bg-neutral-900/90 transition hover:border-neutral-700 md:col-span-2">
+							<div>
+								<IonCardHeader>
+									<div className="mb-3 flex items-center justify-between">
+										<div className="flex h-10 w-10 items-center justify-center rounded-lg border border-fuchsia-500/20 bg-fuchsia-500/10 text-fuchsia-400">
+											<IonIcon
+												icon={layersOutline}
+												className="text-xl"
+											/>
+										</div>
+										<IonBadge color="tertiary">
+											{PLANET_TRANSITION_MODES.length} Modes
+										</IonBadge>
+									</div>
+									<IonCardTitle className="text-lg font-bold text-white">
+										Planet-to-Planet Transitions
+									</IonCardTitle>
+									<IonCardSubtitle className="text-xs text-neutral-400">
+										Interactive gutter choreography study
+									</IonCardSubtitle>
+								</IonCardHeader>
+								<IonCardContent>
+									<p className="mb-4 text-sm text-neutral-300">
+										Compare Hohmann Transfer, Retro Micro-Warp, and Gravity
+										Assist side-by-side inside the 56px Journey gutter with any
+										starship and theme.
+									</p>
+								</IonCardContent>
+							</div>
+							<div className="border-t border-neutral-800/80 p-4">
+								<IonButton
+									routerLink="/dev/transitions"
+									expand="block"
+									fill="outline"
+									color="tertiary"
+									size="small"
+								>
+									<span>Open Transitions Study</span>
 									<IonIcon
 										slot="end"
 										icon={arrowForwardSharp}

@@ -4,8 +4,12 @@ import {
 	STAR_POINTS_THEME_IDS,
 	applyStarPointsThemeToDocument,
 	getActiveStarPointsThemeId,
+	getStarPointsTheme,
+	isValidStarPointsThemeId,
+	registerRuntimeStarPointsTheme,
 	resolveStarPointCelestialPalette,
 	resolveStarPointsColor,
+	resolveStarPointsThemeId,
 	setActiveStarPointsThemeId,
 } from './starPointsThemes'
 
@@ -13,7 +17,8 @@ test('STAR_POINTS_THEMES defines 5 themes where each theme assigns 6 distinct he
 	expect(STAR_POINTS_THEME_IDS.length).toBe(5)
 
 	for (const themeId of STAR_POINTS_THEME_IDS) {
-		const theme = STAR_POINTS_THEMES[themeId]
+		const theme = getStarPointsTheme(themeId)
+		expect(STAR_POINTS_THEMES[themeId]).toBeDefined()
 		expect(theme.id).toBe(themeId)
 		const tierColors = [
 			theme.starColors[1],
@@ -74,4 +79,43 @@ test('resolveStarPointsColor and setActiveStarPointsThemeId handle out-of-range 
 	setActiveStarPointsThemeId('invalid_theme' as never)
 	expect(getActiveStarPointsThemeId()).toBe('redshift')
 	expect(() => applyStarPointsThemeToDocument('redshift')).not.toThrow()
+	expect(isValidStarPointsThemeId('constructor')).toBe(false)
+	expect(isValidStarPointsThemeId('toString')).toBe(false)
+	expect(isValidStarPointsThemeId('')).toBe(false)
+	expect(getStarPointsTheme('non_existent').id).toBe('redshift')
+
+	registerRuntimeStarPointsTheme({
+		...STAR_POINTS_THEMES.redshift,
+		id: '__proto__',
+	})
+	registerRuntimeStarPointsTheme({
+		...STAR_POINTS_THEMES.redshift,
+		id: 'constructor',
+	})
+	registerRuntimeStarPointsTheme({
+		...STAR_POINTS_THEMES.redshift,
+		id: '   ',
+	})
+	expect(isValidStarPointsThemeId('__proto__')).toBe(false)
+	expect(isValidStarPointsThemeId('constructor')).toBe(false)
+	expect(STAR_POINTS_THEME_IDS).not.toContain('__proto__')
+	expect(STAR_POINTS_THEME_IDS).not.toContain('constructor')
+})
+
+test('resolveStarPointsThemeId maps retired theme aliases and falls back to redshift', () => {
+	const retiredAliases = {
+		deprecated_neon: 'outrun_synthwave',
+		broken_alias: 'does_not_exist',
+	}
+	expect(resolveStarPointsThemeId('solar_forge', retiredAliases)).toBe(
+		'solar_forge',
+	)
+	expect(resolveStarPointsThemeId('deprecated_neon', retiredAliases)).toBe(
+		'outrun_synthwave',
+	)
+	expect(resolveStarPointsThemeId('broken_alias', retiredAliases)).toBe(
+		'redshift',
+	)
+	expect(resolveStarPointsThemeId('__proto__', retiredAliases)).toBe('redshift')
+	expect(resolveStarPointsThemeId(undefined, retiredAliases)).toBe('redshift')
 })

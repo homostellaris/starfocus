@@ -21,20 +21,21 @@ import {
 	sparklesSharp,
 	textSharp,
 } from 'ionicons/icons'
-import { useState } from 'react'
-import ModularStarship from '../assets/ModularStarship'
-import PlanetAsset from '../assets/PlanetAsset'
+import { useEffect, useRef, useState } from 'react'
+import ErrorBoundary from '../ErrorBoundary'
+import ModularStarship from '../visuals/StarshipCanvas'
+import PlanetAsset from '../visuals/PlanetCanvas'
 import {
 	CELESTIAL_CLASS_LABELS,
 	resolveCelestialClass,
-} from '../assets/planetGenerator'
-import { SHIP_ARCHETYPE_LIST, SHIP_CATALOG } from '../assets/shipAssembler'
+} from '../visuals/planets'
+import { SHIP_ARCHETYPE_LIST, SHIP_CATALOG } from '../visuals/ships'
 import { Header } from '../common/Header'
 import {
-	STAR_POINTS_THEMES,
 	STAR_POINTS_THEME_IDS,
 	STAR_POINT_TIERS,
 	type StarPointTier,
+	getStarPointsTheme,
 	useStarPointsTheme,
 } from '../theme/starPointsThemes'
 
@@ -43,7 +44,6 @@ interface ColorToken {
 	variable: string
 	hex: string
 	description: string
-	textColor?: string
 }
 
 const STAR_POINT_DESCRIPTIONS: Record<StarPointTier, string> = {
@@ -61,53 +61,62 @@ const SEMANTIC_COLORS: ColorToken[] = [
 		variable: '--ion-color-primary',
 		hex: '#60a5fa',
 		description: 'Interactive buttons, active tabs, link highlights.',
-		textColor: '#000000',
 	},
 	{
 		name: 'Secondary (Violet 400)',
 		variable: '--ion-color-secondary',
 		hex: '#a78bfa',
 		description: 'Cosmic accents, sub-actions, secondary badges.',
-		textColor: '#000000',
 	},
 	{
 		name: 'Tertiary (Fuchsia 400)',
 		variable: '--ion-color-tertiary',
 		hex: '#e879f9',
 		description: 'Gamification highlights, special milestones.',
-		textColor: '#000000',
 	},
 	{
 		name: 'Success (Emerald 400)',
 		variable: '--ion-color-success',
 		hex: '#34d399',
 		description: 'Synced indicators, completed goals, online state.',
-		textColor: '#000000',
 	},
 	{
 		name: 'Warning (Orange 400)',
 		variable: '--ion-color-warning',
 		hex: '#fdba74',
 		description: 'Reconnection required, attention prompts, snoozed state.',
-		textColor: '#000000',
 	},
 	{
 		name: 'Danger (Rose 400)',
 		variable: '--ion-color-danger',
 		hex: '#f43f5e',
 		description: 'Sync errors, destructive operations, connection dropped.',
-		textColor: '#000000',
 	},
 ]
 
 export default function DevTheme() {
 	const [copiedColor, setCopiedColor] = useState<string | null>(null)
+	const copyResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 	const { themeId, theme, setThemeId } = useStarPointsTheme()
 
+	useEffect(() => {
+		return () => {
+			if (copyResetTimeoutRef.current !== null) {
+				clearTimeout(copyResetTimeoutRef.current)
+			}
+		}
+	}, [])
+
 	const copyToClipboard = (text: string) => {
-		navigator.clipboard?.writeText(text)
+		navigator.clipboard?.writeText(text).catch(() => {})
 		setCopiedColor(text)
-		setTimeout(() => setCopiedColor(null), 2000)
+		if (copyResetTimeoutRef.current !== null) {
+			clearTimeout(copyResetTimeoutRef.current)
+		}
+		copyResetTimeoutRef.current = setTimeout(() => {
+			setCopiedColor(null)
+			copyResetTimeoutRef.current = null
+		}, 2000)
 	}
 
 	return (
@@ -176,7 +185,7 @@ export default function DevTheme() {
 						</div>
 						<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 							{STAR_POINTS_THEME_IDS.map(candidateId => {
-								const candidate = STAR_POINTS_THEMES[candidateId]
+								const candidate = getStarPointsTheme(candidateId)
 								const isSelected = candidateId === themeId
 								return (
 									<button
@@ -260,15 +269,17 @@ export default function DevTheme() {
 										<IonCardContent className="p-4">
 											<div className="mb-3 flex items-center justify-between">
 												<div className="flex items-center gap-3">
-													<PlanetAsset
-														todo={{
-															id: `theme-preview-${tier}`,
-															title: `${tier} Star Points`,
-															starPoints: tier,
-														}}
-														themeId={themeId}
-														size={56}
-													/>
+													<ErrorBoundary fallback={null}>
+														<PlanetAsset
+															todo={{
+																id: `theme-preview-${tier}`,
+																title: `${tier} Star Points`,
+																starPoints: tier,
+															}}
+															themeId={themeId}
+															size={56}
+														/>
+													</ErrorBoundary>
 													<div
 														className="flex h-10 w-10 items-center justify-center rounded-xl shadow-lg font-mono text-xs font-bold text-black"
 														style={{
@@ -340,12 +351,14 @@ export default function DevTheme() {
 									key={hullId}
 									className="flex flex-col items-center gap-2 rounded-xl border border-neutral-800 bg-neutral-900/90 p-4"
 								>
-									<ModularStarship
-										loadout={{ hullArchetype: hullId }}
-										themeId={themeId}
-										size={68}
-										thrusterFrame={1}
-									/>
+									<ErrorBoundary fallback={null}>
+										<ModularStarship
+											loadout={{ hullArchetype: hullId }}
+											themeId={themeId}
+											size={68}
+											thrusterFrame={1}
+										/>
+									</ErrorBoundary>
 									<span className="text-xs font-medium text-neutral-200 text-center">
 										{SHIP_CATALOG[hullId].name}
 									</span>

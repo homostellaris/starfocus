@@ -1,34 +1,75 @@
-import React, { RefObject, useEffect, useRef, useState } from 'react'
-import PlanetAsset from '../assets/PlanetAsset'
-import { calculateSlingshotImpulse } from '../arcade/arcadePhysics'
+import React, { type Dispatch, type RefObject, type SetStateAction, useEffect, useRef, useState } from 'react'
+import PlanetCanvas from '../visuals/PlanetCanvas'
 import Starship from '../common/Starship'
+import { useWindowSize } from '../common/useWindowResize'
 import type { Todo } from '../db'
-import { useStarPointsTheme } from '../theme/starPointsThemes'
-import useTodoContext from '../todos/TodoContext'
-import { computeOrbitalState } from './orbitalMechanics'
-import { StarshipCustomizerPopover } from './StarshipCustomizerPopover'
+import {
+	getStarPointsTheme,
+	useStarPointsTheme,
+} from '../theme/starPointsThemes'
+import useTodoContext, { type TodoPosition } from '../todos/TodoContext'
+import {
+	TURNTABLE_ORBIT_STEP_COUNT,
+	TURNTABLE_ORBIT_STEP_SECONDS,
+	computeOrbitalState,
+	computePlanetTransitionFrame,
+	getPlanetTransitionDefinition,
+} from './motion'
 import Tracjectory from './Trajectory'
-import { useStarshipCustomization } from './useStarshipCustomization'
-import { useStarshipYPosition } from './useStarshipYPosition'
+import { useStarshipActionSheet } from './useStarshipActionSheet'
+import { useStarshipCustomization } from './customization'
+
+interface ActiveMicroWarpState {
+	fromY: number
+	toY: number
+	startOffsetX: number
+	startOffsetY: number
+	startedAtMilliseconds: number
+	durationMilliseconds: number
+}
+
+const MICRO_WARP_DEFINITION = getPlanetTransitionDefinition('micro_warp')
+const TURNTABLE_ORBIT_CYCLE_SECONDS =
+	TURNTABLE_ORBIT_STEP_COUNT * TURNTABLE_ORBIT_STEP_SECONDS
+
+const EMPTY_JOURNEY_TODOS: Array<
+	Pick<Todo, 'id' | 'title' | 'starPoints' | 'starRole'>
+> = []
+
+function areTodoPositionsEqual(
+	left: Record<string, number>,
+	right: Record<string, number>,
+): boolean {
+	const leftKeys = Object.keys(left)
+	const rightKeys = Object.keys(right)
+	if (leftKeys.length !== rightKeys.length) return false
+	for (const key of leftKeys) {
+		if (left[key] !== right[key]) return false
+	}
+	return true
+}
 
 export const Journey = ({
 	commonAncestor,
 	onLaunchArcade,
-	todos = [],
+	todos = EMPTY_JOURNEY_TODOS,
 	activeTodoId,
+	hideStarship = false,
 }: {
 	commonAncestor: RefObject<HTMLElement | null>
 	onLaunchArcade?: (initialVelocity?: { vx: number; vy: number }) => void
 	todos?: Array<Pick<Todo, 'id' | 'title' | 'starPoints' | 'starRole'>>
 	activeTodoId?: string
+	hideStarship?: boolean
 }) => {
 	const { themeId } = useStarPointsTheme()
 	const { stagingMode } = useStarshipCustomization()
+	const [presentStarshipActionSheet, dismissStarshipActionSheet] =
+		useStarshipActionSheet()
 	const journeyContainer = useRef<HTMLDivElement>(null)
 	const [todoPositions, setTodoPositions] = useState<Record<string, number>>({})
 	const [elapsedSeconds, setElapsedSeconds] = useState(0)
 	const [isLandscape, setIsLandscape] = useState(false)
-	const didLaunchSlingshotRef = useRef(false)
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return
@@ -39,19 +80,7 @@ export const Journey = ({
 		updateOrientation()
 		window.addEventListener('resize', updateOrientation)
 
-		let animationFrameIdentifier: number
-		const startTime = performance.now()
-
-		const tick = (currentTime: number) => {
-			if (!document.hidden) {
-				setElapsedSeconds((currentTime - startTime) / 1000)
-			}
-			animationFrameIdentifier = requestAnimationFrame(tick)
-		}
-		animationFrameIdentifier = requestAnimationFrame(tick)
-
 		return () => {
-			cancelAnimationFrame(animationFrameIdentifier)
 			window.removeEventListener('resize', updateOrientation)
 		}
 	}, [])
@@ -86,7 +115,12 @@ export const Journey = ({
 				}
 			})
 
-			setTodoPositions(calculatedPositions)
+			todoPositionsRef.current = calculatedPositions
+			setTodoPositions(previousPositions =>
+				areTodoPositionsEqual(previousPositions, calculatedPositions)
+					? previousPositions
+					: calculatedPositions,
+			)
 		}
 
 		updatePositions()
@@ -106,119 +140,298 @@ export const Journey = ({
 			? todoPositions[activeTodoId]
 			: fallbackStarshipY
 
-	const [slingshotDrag, setSlingshotDrag] = useState<{
-		startX: number
-		startY: number
-		currentX: number
-		currentY: number
+	const [activeWarp, setActiveWarp] = useState<ActiveMicroWarpState | null>(
+		null,
+	)
+	const [warpProgress, setWarpProgress] = useState(0)
+	const previousActiveAnchorRef = useRef<{
+		todoId: string | undefined
+		y: number
+	}>({
+		todoId: activeTodoId,
+		y: starshipY,
+	})
+	const activeWarpRef = useRef<ActiveMicroWarpState | null>(null)
+	const pendingWarpFrameRef = useRef<number>(0)
+	const pendingWarpStartRef = useRef<{
+		fromY: number
+		startOffsetX: number
+		startOffsetY: number
 	} | null>(null)
-	const slingshotDragRef = useRef<{
-		startX: number
-		startY: number
-		currentX: number
-		currentY: number
-	} | null>(null)
+	const latestOrbitalOffsetRef = useRef({ offsetX: 0, offsetY: 0 })
+	const todoPositionsRef = useRef(todoPositions)
+	const continuousOrbitOffsetRef = useRef(0)
+
+	const isOrbitingActiveTodo =
+		activeTodoId !== undefined && todoPositions[activeTodoId] !== undefined
+	const isStaticStagingMode =
+		stagingMode === 'lagrange_parking' || stagingMode === 'dual_staging'
+	const isWarping = activeWarp !== null
+
+	useEffect(() => {
+		if (hideStarship) {
+			void dismissStarshipActionSheet()
+		}
+	}, [dismissStarshipActionSheet, hideStarship])
+
+	useEffect(() => {
+		return () => {
+			if (pendingWarpFrameRef.current && typeof window !== 'undefined') {
+				cancelAnimationFrame(pendingWarpFrameRef.current)
+				pendingWarpFrameRef.current = 0
+			}
+		}
+	}, [])
+
+	useEffect(() => {
+		activeWarpRef.current = activeWarp
+	}, [activeWarp])
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return
 
-		const handleWindowPointerMove = (event: PointerEvent) => {
-			if (!slingshotDragRef.current) return
-			const nextDrag = {
-				...slingshotDragRef.current,
-				currentX: event.clientX,
-				currentY: event.clientY,
+		const cancelPendingWarpFrame = () => {
+			if (pendingWarpFrameRef.current) {
+				cancelAnimationFrame(pendingWarpFrameRef.current)
+				pendingWarpFrameRef.current = 0
 			}
-			slingshotDragRef.current = nextDrag
-			setSlingshotDrag(nextDrag)
+			pendingWarpStartRef.current = null
 		}
 
-		const handleWindowPointerUp = (event: PointerEvent) => {
-			const activeDrag = slingshotDragRef.current
-			if (!activeDrag) return
-			slingshotDragRef.current = null
-			setSlingshotDrag(null)
+		const scheduleWarpClearIfActive = () => {
+			if (!activeWarpRef.current) return
+			pendingWarpFrameRef.current = requestAnimationFrame(() => {
+				pendingWarpFrameRef.current = 0
+				setActiveWarp(null)
+				setWarpProgress(0)
+			})
+		}
 
-			const distance = Math.hypot(
-				event.clientX - activeDrag.startX,
-				event.clientY - activeDrag.startY,
-			)
+		if (activeTodoId === undefined) {
+			cancelPendingWarpFrame()
+			previousActiveAnchorRef.current = { todoId: undefined, y: 0 }
+			scheduleWarpClearIfActive()
+			return
+		}
 
-			if (distance >= 18) {
-				const impulse = calculateSlingshotImpulse(
-					{ startX: activeDrag.startX, startY: activeDrag.startY },
-					{ currentX: event.clientX, currentY: event.clientY },
-				)
-				if (impulse) {
-					didLaunchSlingshotRef.current = true
-					onLaunchArcade?.({ vx: impulse.vx, vy: impulse.vy })
-				}
-			} else if (distance < 12) {
-				const popover = document.getElementById(
-					'starship-customizer-popover',
-				) as any
-				popover?.present()
+		const nextActiveY =
+			todoPositions[activeTodoId] ?? todoPositionsRef.current[activeTodoId]
+		if (nextActiveY === undefined) {
+			return
+		}
+
+		const previousAnchor = previousActiveAnchorRef.current
+
+		if (
+			previousAnchor.todoId === undefined ||
+			previousAnchor.todoId === activeTodoId
+		) {
+			previousActiveAnchorRef.current = {
+				todoId: activeTodoId,
+				y: nextActiveY,
 			}
+			return
 		}
 
-		window.addEventListener('pointermove', handleWindowPointerMove)
-		window.addEventListener('pointerup', handleWindowPointerUp)
-		window.addEventListener('pointercancel', handleWindowPointerUp)
+		const previousTodoStillInJourney = todos.some(
+			todo => todo.id === previousAnchor.todoId,
+		)
+		const existingWarp = activeWarpRef.current
+		const pendingWarpStart = pendingWarpStartRef.current
+		const nowMilliseconds = performance.now()
 
-		return () => {
-			window.removeEventListener('pointermove', handleWindowPointerMove)
-			window.removeEventListener('pointerup', handleWindowPointerUp)
-			window.removeEventListener('pointercancel', handleWindowPointerUp)
+		let startY = previousAnchor.y
+		let startOffsetX = latestOrbitalOffsetRef.current.offsetX
+		let startOffsetY = latestOrbitalOffsetRef.current.offsetY
+
+		if (pendingWarpStart) {
+			startY = pendingWarpStart.fromY
+			startOffsetX = pendingWarpStart.startOffsetX
+			startOffsetY = pendingWarpStart.startOffsetY
+		} else if (existingWarp) {
+			const liveRatio = Math.max(
+				0,
+				Math.min(
+					1,
+					(nowMilliseconds - existingWarp.startedAtMilliseconds) /
+						existingWarp.durationMilliseconds,
+				),
+			)
+			const liveFrame = computePlanetTransitionFrame({
+				mode: 'micro_warp',
+				progress: liveRatio,
+				fromY: existingWarp.fromY,
+				toY: existingWarp.toY,
+				startOffsetX: existingWarp.startOffsetX,
+				startOffsetY: existingWarp.startOffsetY,
+				includeHarvest: false,
+			})
+			startY = liveFrame.y
+			startOffsetX = liveFrame.x
+			startOffsetY = 0
 		}
-	}, [onLaunchArcade])
 
-	const dragDeltaX = slingshotDrag
-		? Math.max(
-				-42,
-				Math.min(42, (slingshotDrag.currentX - slingshotDrag.startX) * 0.35),
-			)
-		: 0
-	const dragDeltaY = slingshotDrag
-		? Math.max(
-				-42,
-				Math.min(42, (slingshotDrag.currentY - slingshotDrag.startY) * 0.35),
-			)
-		: 0
-	const activeImpulse = slingshotDrag
-		? calculateSlingshotImpulse(
-				{ startX: slingshotDrag.startX, startY: slingshotDrag.startY },
-				{ currentX: slingshotDrag.currentX, currentY: slingshotDrag.currentY },
-			)
-		: null
+		previousActiveAnchorRef.current = {
+			todoId: activeTodoId,
+			y: nextActiveY,
+		}
 
-	const [isNavigating, setIsNavigating] = useState(false)
-	const previousStarshipYRef = useRef(starshipY)
+		cancelPendingWarpFrame()
+
+		if (!previousTodoStillInJourney || Math.abs(nextActiveY - startY) <= 4) {
+			scheduleWarpClearIfActive()
+			return
+		}
+
+		pendingWarpStartRef.current = {
+			fromY: startY,
+			startOffsetX,
+			startOffsetY,
+		}
+		pendingWarpFrameRef.current = requestAnimationFrame(() => {
+			pendingWarpFrameRef.current = 0
+			pendingWarpStartRef.current = null
+			setWarpProgress(0.001)
+			setActiveWarp({
+				fromY: startY,
+				toY: nextActiveY,
+				startOffsetX,
+				startOffsetY,
+				startedAtMilliseconds: performance.now(),
+				durationMilliseconds: MICRO_WARP_DEFINITION.durationMilliseconds,
+			})
+		})
+	}, [activeTodoId, todoPositions, todos])
 
 	useEffect(() => {
-		if (Math.abs(starshipY - previousStarshipYRef.current) > 2) {
-			previousStarshipYRef.current = starshipY
-			const frameIdentifier = requestAnimationFrame(() => {
-				setIsNavigating(true)
-			})
-			const timeoutIdentifier = setTimeout(() => {
-				setIsNavigating(false)
-			}, 550)
+		if (!activeWarp) return
+
+		let animationFrameIdentifier: number
+
+		const stepWarp = (nowMilliseconds: number) => {
+			const rawProgress =
+				(nowMilliseconds - activeWarp.startedAtMilliseconds) /
+				activeWarp.durationMilliseconds
+
+			if (rawProgress >= 1) {
+				setActiveWarp(null)
+				setWarpProgress(0)
+				return
+			}
+
+			setWarpProgress(Math.max(0, rawProgress))
+			animationFrameIdentifier = requestAnimationFrame(stepWarp)
+		}
+
+		animationFrameIdentifier = requestAnimationFrame(stepWarp)
+		return () => {
+			cancelAnimationFrame(animationFrameIdentifier)
+		}
+	}, [activeWarp])
+
+	useEffect(() => {
+		if (
+			typeof window === 'undefined' ||
+			!isOrbitingActiveTodo ||
+			isStaticStagingMode ||
+			isWarping ||
+			hideStarship
+		) {
+			return
+		}
+
+		if (stagingMode === 'turntable_orbit') {
+			const stepMilliseconds = Math.round(TURNTABLE_ORBIT_STEP_SECONDS * 1000)
+			const intervalIdentifier = window.setInterval(() => {
+				if (!document.hidden) {
+					setElapsedSeconds(
+						previous =>
+							(previous + TURNTABLE_ORBIT_STEP_SECONDS) %
+							TURNTABLE_ORBIT_CYCLE_SECONDS,
+					)
+				}
+			}, stepMilliseconds)
+
 			return () => {
-				cancelAnimationFrame(frameIdentifier)
-				clearTimeout(timeoutIdentifier)
+				window.clearInterval(intervalIdentifier)
 			}
 		}
-	}, [starshipY])
 
-	const isOrbitingActiveTodo =
-		Boolean(activeTodoId) && todoPositions[activeTodoId as string] !== undefined
+		let animationFrameIdentifier: number
+		const startTime = performance.now()
+		const initialOffset = continuousOrbitOffsetRef.current
+
+		const tick = (currentTime: number) => {
+			if (!document.hidden) {
+				const nextElapsed = initialOffset + (currentTime - startTime) / 1000
+				continuousOrbitOffsetRef.current = nextElapsed
+				setElapsedSeconds(nextElapsed)
+			}
+			animationFrameIdentifier = requestAnimationFrame(tick)
+		}
+		animationFrameIdentifier = requestAnimationFrame(tick)
+
+		return () => {
+			cancelAnimationFrame(animationFrameIdentifier)
+		}
+	}, [
+		isOrbitingActiveTodo,
+		isStaticStagingMode,
+		isWarping,
+		hideStarship,
+		stagingMode,
+	])
 
 	const orbitalState = computeOrbitalState({
 		mode: isOrbitingActiveTodo ? stagingMode : 'lagrange_parking',
 		elapsedSeconds,
 		isLandscape,
-		isDragging: Boolean(slingshotDrag) || !isOrbitingActiveTodo,
+		isDragging: !isOrbitingActiveTodo,
 	})
+
+	useEffect(() => {
+		latestOrbitalOffsetRef.current = {
+			offsetX: orbitalState.offsetX,
+			offsetY: orbitalState.offsetY,
+		}
+	}, [orbitalState.offsetX, orbitalState.offsetY])
+
+	const liveWarpDestinationY =
+		activeWarp && activeTodoId !== undefined && todoPositions[activeTodoId] !== undefined
+			? todoPositions[activeTodoId]
+			: activeWarp?.toY
+
+	const warpFrame =
+		activeWarp &&
+		activeTodoId !== undefined &&
+		!hideStarship &&
+		liveWarpDestinationY !== undefined
+			? computePlanetTransitionFrame({
+					mode: 'micro_warp',
+					progress: warpProgress,
+					fromY: activeWarp.fromY,
+					toY: liveWarpDestinationY,
+					startOffsetX: activeWarp.startOffsetX,
+					startOffsetY: activeWarp.startOffsetY,
+					includeHarvest: false,
+				})
+			: null
+
+	const activeTheme = getStarPointsTheme(themeId)
+	const warpBeamColor = activeTheme.shipPalette.cockpitGlow
+	const shipTranslateX = warpFrame ? warpFrame.x : orbitalState.offsetX
+	const shipTranslateY = warpFrame
+		? warpFrame.y
+		: starshipY + orbitalState.offsetY
+	const shipScaleX = warpFrame ? warpFrame.scale : orbitalState.scale
+	const shipScaleY = warpFrame
+		? warpFrame.scale * warpFrame.scaleY
+		: orbitalState.scale
+	const shipOpacity = warpFrame ? warpFrame.opacity : orbitalState.opacity
+	const shipFlashIntensity = warpFrame ? warpFrame.flashIntensity : 0
+	const shipIsBehind = warpFrame
+		? warpFrame.isBehindPlanet
+		: orbitalState.isBehind
 
 	const maxTodoPosition = Object.values(todoPositions).reduce(
 		(maximum, position) => Math.max(maximum, position),
@@ -235,8 +448,39 @@ export const Journey = ({
 		>
 			<Tracjectory
 				className="absolute top-0 bottom-0 right-[27px] z-0 min-h-full"
-				currentPosition={starshipY}
+				currentPosition={shipTranslateY}
 			/>
+			{warpFrame?.warpBeam && (
+				<div
+					data-testid="journey-warp-beam"
+					className="pointer-events-none absolute right-[28px] z-[8] translate-x-1/2"
+					style={{
+						top: `${warpFrame.warpBeam.topY + 28}px`,
+						height: `${warpFrame.warpBeam.height}px`,
+						width: `${warpFrame.warpBeam.widthPixels}px`,
+						opacity: warpFrame.warpBeam.opacity,
+						backgroundColor: warpBeamColor,
+						boxShadow: `0 0 0 1px ${activeTheme.shipPalette.accentStripe}`,
+					}}
+					aria-hidden="true"
+				>
+					<div className="mx-auto h-full w-[1px] bg-white" />
+				</div>
+			)}
+			{warpFrame?.arrivalRing && (
+				<div
+					data-testid="journey-arrival-ring"
+					className="pointer-events-none absolute right-[28px] z-[9] translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed"
+					style={{
+						top: `${warpFrame.arrivalRing.centerY + 28}px`,
+						width: `${warpFrame.arrivalRing.radiusPixels * 2}px`,
+						height: `${warpFrame.arrivalRing.radiusPixels * 2}px`,
+						borderColor: warpBeamColor,
+						opacity: warpFrame.arrivalRing.opacity,
+					}}
+					aria-hidden="true"
+				/>
+			)}
 			{todos.map(todo => {
 				const position = todoPositions[todo.id]
 				if (position === undefined) return null
@@ -252,9 +496,10 @@ export const Journey = ({
 							transform: `translateY(${position}px)`,
 						}}
 					>
-						<PlanetAsset
-							size={36}
+						<PlanetCanvas
+							size={isActiveTodo && stagingMode === 'turntable_orbit' ? 32 : 36}
 							themeId={themeId}
+							enableAtmosphereGlow={false}
 							todo={{
 								id: todo.id,
 								title: todo.title,
@@ -262,156 +507,72 @@ export const Journey = ({
 								starRole: todo.starRole,
 							}}
 						/>
-
-						{isActiveTodo && (
-							<>
-								<div
-									className="pointer-events-none absolute h-11 w-11 rounded-full celestial-aura"
-									style={{
-										background: `radial-gradient(circle, var(--star-${todo.starPoints || 1}) 0%, transparent 70%)`,
-									}}
-									aria-hidden="true"
-								/>
-								<svg
-									viewBox="-28 -28 56 56"
-									className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-									aria-hidden="true"
-								>
-									<path
-										d="M-13.5,-12 L-13.5,-7 M-16,-9.5 L-11,-9.5"
-										stroke="var(--star-13)"
-										strokeWidth="1"
-										strokeLinecap="round"
-										className="sparkle-1"
-									/>
-									<path
-										d="M12.5,-16 L12.5,-11 M10,-13.5 L15,-13.5"
-										stroke="var(--star-3)"
-										strokeWidth="1"
-										strokeLinecap="round"
-										className="sparkle-2"
-									/>
-									<path
-										d="M-9.5,10 L-9.5,15 M-12,12.5 L-7,12.5"
-										stroke="var(--star-8)"
-										strokeWidth="1"
-										strokeLinecap="round"
-										className="sparkle-3"
-									/>
-								</svg>
-							</>
-						)}
-
-						{isActiveTodo && orbitalState.scannerBeamTarget && !slingshotDrag && (
-							<svg
-								viewBox="-28 -28 56 56"
-								className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-								aria-hidden="true"
-							>
-								<line
-									x1={orbitalState.offsetX}
-									y1={orbitalState.offsetY}
-									x2="0"
-									y2="0"
-									stroke="#38bdf8"
-									strokeWidth="1.5"
-									strokeDasharray="3 2"
-									opacity="0.75"
-								/>
-							</svg>
-						)}
 					</div>
 				)
 			})}
 			<div
 				id="starship"
 				data-testid="home-starship"
-				data-slingshot-ready={String(Boolean(activeImpulse))}
 				data-orbit-behind={String(orbitalState.isBehind)}
 				data-flight-staging={stagingMode}
-				title="Tap to customize ship & theme. Pull back & release to slingshot into Arcade Mode (or press G)"
+				title="Tap for ship options & Arcade Mode (double-tap or press G for Arcade Mode)"
 				onClick={() => {
-					if (didLaunchSlingshotRef.current) {
-						didLaunchSlingshotRef.current = false
-						return
-					}
-					const popover = document.getElementById(
-						'starship-customizer-popover',
-					) as any
-					popover?.present()
+					presentStarshipActionSheet({
+						onLaunchArcade: onLaunchArcade ? () => onLaunchArcade() : undefined,
+					})
 				}}
-				onDoubleClick={() => onLaunchArcade?.()}
+				onDoubleClick={() => {
+					void dismissStarshipActionSheet()
+					onLaunchArcade?.()
+				}}
 				onDragStart={event => event.preventDefault()}
-				onPointerDown={event => {
-					event.preventDefault()
-					const initialDrag = {
-						startX: event.clientX,
-						startY: event.clientY,
-						currentX: event.clientX,
-						currentY: event.clientY,
-					}
-					slingshotDragRef.current = initialDrag
-					setSlingshotDrag(initialDrag)
-				}}
-				className={`absolute right-0 h-[56px] w-[56px] cursor-pointer touch-none select-none active:cursor-grabbing ${
-					slingshotDrag ? '' : 'transition-transform duration-500 ease-out'
-				} ${orbitalState.isBehind ? 'z-0' : 'z-10'}`}
+				className={`absolute right-0 h-[56px] w-[56px] cursor-pointer touch-none select-none ${
+					warpFrame || orbitalState.isStopFrame
+						? ''
+						: 'transition-transform duration-500 ease-out'
+				} ${shipIsBehind ? 'z-0' : 'z-10'}`}
 				style={{
-					transform: `translate(${dragDeltaX + orbitalState.offsetX}px, ${starshipY + dragDeltaY + orbitalState.offsetY}px)`,
-					opacity: orbitalState.opacity,
+					transform: `translate(${shipTranslateX}px, ${shipTranslateY}px)`,
+					opacity: hideStarship ? 0 : shipOpacity,
 				}}
 			>
-				{isNavigating && !slingshotDrag && (
-					<div
-						className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 w-2.5 h-4 rounded-full bg-gradient-to-b from-sky-300 via-sky-500 to-transparent blur-[2px] opacity-90 animate-pulse"
-						aria-hidden="true"
-					/>
-				)}
-				{slingshotDrag && (
-					<svg
-						viewBox="-60 -60 120 120"
-						className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-						aria-hidden="true"
-					>
-						<line
-							x1={-dragDeltaX}
-							y1={-dragDeltaY}
-							x2="0"
-							y2="0"
-							stroke="#fbbf24"
-							strokeWidth="2.5"
-							strokeDasharray="4 3"
-						/>
-						{activeImpulse && (
-							<line
-								x1="0"
-								y1="0"
-								x2={-dragDeltaX * 2.2}
-								y2={-dragDeltaY * 2.2}
-								stroke="#38bdf8"
-								strokeWidth="2.5"
-							/>
-						)}
-					</svg>
-				)}
 				<div
-					className={`relative h-full w-full flex items-center justify-center pointer-events-none ${
-						slingshotDrag ? '' : 'starship-idle-glow'
-					}`}
+					className="starship-idle-glow relative flex h-full w-full items-center justify-center pointer-events-none"
 					style={{
-						transform: `scale(${orbitalState.scale})`,
-						transition: 'transform 100ms ease-out',
+						transform: `scale(${shipScaleX}, ${shipScaleY})`,
+						transition:
+							warpFrame || orbitalState.isStopFrame
+								? 'none'
+								: 'transform 100ms ease-out',
+						filter:
+							shipFlashIntensity > 0
+								? `brightness(${1 + shipFlashIntensity * 1.6}) contrast(${1 + shipFlashIntensity * 0.4})`
+								: undefined,
 					}}
 				>
 					<Starship
 						rotationDegrees={
-							activeImpulse
-								? activeImpulse.angleDegrees
+							warpFrame
+								? warpFrame.rotationDegrees
 								: orbitalState.headingDegrees
 						}
+						turntableYawDegrees={
+							warpFrame
+								? warpFrame.turntableYawDegrees
+								: orbitalState.turntableYawDegrees
+						}
+						turntablePitchDegrees={
+							warpFrame ? warpFrame.turntablePitchDegrees : undefined
+						}
+						thrusterFrame={
+							warpFrame
+								? warpFrame.thrusterFrame
+								: (orbitalState.stopFrameIndex ?? 0) % 3
+						}
+						thrusterActive={warpFrame ? warpFrame.thrusterActive : true}
 						ref={starship}
 					/>
-					{!slingshotDrag && (
+					{!warpFrame && orbitalState.turntableYawDegrees === undefined && (
 						<>
 							<span
 								className="pointer-events-none absolute top-[20px] left-[13px] h-[2px] w-[2px] rounded-full bg-red-400 nav-strobe-port"
@@ -425,8 +586,50 @@ export const Journey = ({
 					)}
 				</div>
 			</div>
-
-			<StarshipCustomizerPopover trigger="starship" />
 		</div>
 	)
+}
+
+function useStarshipYPosition(
+	starship: RefObject<HTMLElement | null>,
+	nextTodoPosition: TodoPosition,
+	commonAncestor: RefObject<HTMLElement | null>,
+): [number, Dispatch<SetStateAction<number>>] {
+	console.debug('Starship position render')
+	const size = useWindowSize()
+	const [starshipY, setStarshipY] = useState<number>(0)
+
+	// TODO: This causes it to render a second time when a todo completion changes the scroll height. But maybe that doesn't matter and maybe we can move the starship into its own component hierarchy so it doesn't re-render other things unnecessarily.
+	useEffect(() => {
+		console.debug('Starship position effect')
+		if (
+			starship.current === null ||
+			nextTodoPosition === null ||
+			commonAncestor.current === null
+		)
+			// eslint-disable-next-line react-hooks/set-state-in-effect -- Derived from DOM measurements
+			return setStarshipY(0)
+
+		const starshipEl = starship.current
+		const commonAncestorEl = commonAncestor.current
+		const commonAncestorRect = commonAncestorEl.getBoundingClientRect()
+		const todoDistanceFromCommonAncestor = nextTodoPosition.top
+		const starshipHeightAdjustment =
+			(nextTodoPosition.height - starshipEl.offsetHeight) / 2
+		const additionalOffset = 32 // Hack to accommodate the 'load more' buttons, should calculate properly based on common ancestor.
+
+		const y =
+			todoDistanceFromCommonAncestor +
+			starshipHeightAdjustment +
+			additionalOffset
+		console.debug(`Setting startship Y to ${y}`, {
+			commonAncestorRect,
+			nextTodoPosition,
+			todoDistanceFromCommonAncestor,
+			starshipHeightAdjustment,
+		})
+		setStarshipY(y)
+	}, [commonAncestor, nextTodoPosition, size, starship])
+
+	return [starshipY, setStarshipY]
 }

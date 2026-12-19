@@ -1,470 +1,325 @@
 'use client'
 
 import {
-	IonBackButton,
 	IonButton,
-	IonButtons,
-	IonCard,
-	IonCardContent,
-	IonCardHeader,
-	IonCardSubtitle,
-	IonCardTitle,
 	IonContent,
 	IonFooter,
-	IonHeader,
-	IonIcon,
 	IonPage,
-	IonTitle,
 	IonToolbar,
 	useIonToast,
 } from '@ionic/react'
-import { checkmarkCircleSharp, closeSharp, rocketSharp } from 'ionicons/icons'
 import React, { useEffect, useRef, useState } from 'react'
-import { useHistory } from 'react-router-dom'
-import ModularStarship from '../assets/ModularStarship'
-import PlanetAsset from '../assets/PlanetAsset'
+import { useHistory, useLocation } from 'react-router-dom'
+import ErrorBoundary from '../ErrorBoundary'
+import ModularStarship from '../visuals/StarshipCanvas'
+import PlanetAsset from '../visuals/PlanetCanvas'
 import {
 	SHIP_ARCHETYPE_IDS,
 	SHIP_SOCKET_MANIFESTS,
-} from '../assets/shipAssembler'
-import type { ShipArchetypeId } from '../assets/types'
+} from '../visuals/ships'
+import type { ShipArchetypeId } from '../visuals/ships'
+import { Header } from '../common/Header'
+import { PixelStarfieldBackdrop } from '../visuals/StarfieldBackdrop'
+import { LoadoutStage } from '../starship/LoadoutStage'
 import {
-	STAR_POINTS_THEMES,
+	CELESTIAL_SHOWCASE_TIERS,
+	type LoadoutPickerTab,
+	resolveInitialLoadoutTab,
+	useStarshipCustomization,
+} from '../starship/customization'
+import {
 	STAR_POINTS_THEME_IDS,
 	STAR_POINT_TIERS,
 	type StarPointsThemeId,
+	getStarPointsTheme,
 	useStarPointsTheme,
 } from '../theme/starPointsThemes'
-import { useStarshipCustomization } from '../starship/useStarshipCustomization'
-
-export const CELESTIAL_SHOWCASE_TIERS: Array<{
-	tier: 1 | 2 | 3 | 5 | 8 | 13
-	name: string
-	typeLabel: string
-}> = [
-	{ tier: 1, name: 'Asteroid', typeLabel: 'Rocky Irregular Body' },
-	{ tier: 2, name: 'Dwarf Planet', typeLabel: 'Cratered Barren World' },
-	{ tier: 3, name: 'Terrestrial', typeLabel: 'Oceanic Medium Planet' },
-	{ tier: 5, name: 'Gas Giant', typeLabel: 'Banded Ringed Giant' },
-	{ tier: 8, name: 'Star', typeLabel: 'High-Energy Solar Furnace' },
-	{ tier: 13, name: 'Black Hole', typeLabel: 'Gravitational Singularity' },
-]
-
-export function calculateClosestCarouselIndex(
-	centerPosition: number,
-	itemPositions: ReadonlyArray<{ offsetLeft: number; offsetWidth: number }>,
-): number {
-	if (itemPositions.length === 0) return 0
-	let closestIndex = 0
-	let minimumDistance = Infinity
-
-	for (let itemIndex = 0; itemIndex < itemPositions.length; itemIndex++) {
-		const item = itemPositions[itemIndex]
-		if (!item) continue
-		const itemCenterPosition = item.offsetLeft + item.offsetWidth / 2
-		const distance = Math.abs(centerPosition - itemCenterPosition)
-		if (distance < minimumDistance) {
-			minimumDistance = distance
-			closestIndex = itemIndex
-		}
-	}
-
-	return closestIndex
-}
 
 export function Loadout() {
 	const history = useHistory()
+	const location = useLocation()
 	const [presentToast] = useIonToast()
 	const { themeId: activeThemeId, setThemeId } = useStarPointsTheme()
 	const { archetypeId: activeArchetypeId, setArchetypeId } =
 		useStarshipCustomization()
 
-	const [selectedThemeId, setSelectedThemeId] =
-		useState<StarPointsThemeId>(activeThemeId)
-	const [selectedShipId, setSelectedShipId] =
-		useState<ShipArchetypeId>(activeArchetypeId)
+	const [tabOverride, setTabOverride] = useState<{
+		search: string
+		tab: LoadoutPickerTab
+	} | null>(null)
+	const [draftThemeId, setDraftThemeId] = useState<StarPointsThemeId | null>(
+		null,
+	)
+	const [draftShipId, setDraftShipId] = useState<ShipArchetypeId | null>(null)
+	const carouselRef = useRef<HTMLDivElement | null>(null)
 
-	const themeCarouselRef = useRef<HTMLDivElement>(null)
-	const shipCarouselRef = useRef<HTMLDivElement>(null)
-
-	useEffect(() => {
-		setSelectedThemeId(activeThemeId)
-	}, [activeThemeId])
-
-	useEffect(() => {
-		setSelectedShipId(activeArchetypeId)
-	}, [activeArchetypeId])
-
-	useEffect(() => {
-		const themeIndex = STAR_POINTS_THEME_IDS.indexOf(activeThemeId)
-		if (themeIndex >= 0 && themeCarouselRef.current) {
-			const childElement = themeCarouselRef.current.children[themeIndex] as HTMLElement
-			childElement?.scrollIntoView({ inline: 'center', block: 'nearest' })
-		}
-
-		const shipIndex = SHIP_ARCHETYPE_IDS.indexOf(activeArchetypeId)
-		if (shipIndex >= 0 && shipCarouselRef.current) {
-			const childElement = shipCarouselRef.current.children[shipIndex] as HTMLElement
-			childElement?.scrollIntoView({ inline: 'center', block: 'nearest' })
-		}
-	}, [activeThemeId, activeArchetypeId])
-
-	const handleCarouselScroll = <T extends string>(
-		container: HTMLDivElement | null,
-		itemIdentifiers: readonly T[],
-		onSelect: (identifier: T) => void,
-	) => {
-		if (!container) return
-		const centerPosition = container.scrollLeft + container.clientWidth / 2
-		const itemPositions = Array.from(container.children).map(childElement => {
-			const htmlElement = childElement as HTMLElement
-			return {
-				offsetLeft: htmlElement.offsetLeft,
-				offsetWidth: htmlElement.offsetWidth,
-			}
-		})
-		const closestIndex = calculateClosestCarouselIndex(centerPosition, itemPositions)
-		const closestIdentifier = itemIdentifiers[closestIndex]
-		if (closestIdentifier) {
-			onSelect(closestIdentifier)
-		}
+	const activeTab: LoadoutPickerTab =
+		tabOverride?.search === location.search
+			? tabOverride.tab
+			: resolveInitialLoadoutTab(location.search)
+	const setActiveTab = (nextTab: LoadoutPickerTab) => {
+		setTabOverride({ search: location.search, tab: nextTab })
 	}
 
-	const handleCardClick = <T extends string>(
-		container: HTMLDivElement | null,
-		itemIndex: number,
-		identifier: T,
-		onSelect: (identifier: T) => void,
-	) => {
-		onSelect(identifier)
-		if (!container) return
-		const childElement = container.children[itemIndex] as HTMLElement | undefined
-		childElement?.scrollIntoView({
-			behavior: 'smooth',
-			inline: 'center',
-			block: 'nearest',
-		})
-	}
+	const selectedThemeId = draftThemeId ?? activeThemeId
+	const selectedShipId = draftShipId ?? activeArchetypeId
+	const previewTheme = getStarPointsTheme(selectedThemeId)
+	const selectedShipManifest = SHIP_SOCKET_MANIFESTS[selectedShipId]
+	const hasUnsavedChanges =
+		selectedThemeId !== activeThemeId || selectedShipId !== activeArchetypeId
+
+	useEffect(() => {
+		const container = carouselRef.current
+		if (!container) {
+			return
+		}
+		const selectedButton = container.querySelector<HTMLElement>(
+			'[data-selected="true"]',
+		)
+		if (
+			selectedButton &&
+			typeof selectedButton.scrollIntoView === 'function'
+		) {
+			selectedButton.scrollIntoView({
+				behavior: 'smooth',
+				inline: 'center',
+				block: 'nearest',
+			})
+		}
+	}, [activeTab, selectedShipId, selectedThemeId])
 
 	const handleSave = () => {
 		setThemeId(selectedThemeId)
 		setArchetypeId(selectedShipId)
+		setDraftThemeId(null)
+		setDraftShipId(null)
 
 		presentToast({
-			message: `Loadout saved: ${STAR_POINTS_THEMES[selectedThemeId].name} • ${SHIP_SOCKET_MANIFESTS[selectedShipId]?.name ?? 'Starship'}`,
-			duration: 2200,
+			message: `Saved ${selectedShipManifest?.name ?? 'Starship'} · ${previewTheme.name}`,
+			duration: 1800,
 			position: 'bottom',
-			color: 'success',
+			color: 'dark',
 		})
 
 		history.push('/home')
 	}
 
-	const previewTheme = STAR_POINTS_THEMES[selectedThemeId]
-
 	return (
-		<IonPage id="loadout-page" data-testid="loadout-page" className="bg-[#070b12]">
-			<IonHeader className="ion-no-border border-b border-neutral-800 bg-[#070b12]">
-				<IonToolbar className="[--background:#070b12] text-white">
-					<IonButtons slot="start">
-						<IonBackButton defaultHref="/home" />
-					</IonButtons>
-					<IonTitle className="font-bold tracking-wide">Loadout</IonTitle>
-					<IonButtons slot="end">
-						<IonButton
-							routerLink="/home"
-							routerDirection="back"
-							aria-label="Close loadout"
-							color="medium"
-						>
-							<IonIcon icon={closeSharp} slot="icon-only" />
-						</IonButton>
-					</IonButtons>
-				</IonToolbar>
-			</IonHeader>
+		<IonPage
+			id="loadout-page"
+			data-testid="loadout-page"
+			className="bg-[#09090d]"
+		>
+			<PixelStarfieldBackdrop />
+			<Header
+				title="Loadout"
+				backHref="/home"
+				hideActions
+			/>
 
-			<IonContent className="[--background:#070b12] text-neutral-100 select-none">
-				<div className="py-6 space-y-8 max-w-5xl mx-auto overflow-x-hidden">
-					<section data-testid="loadout-theme-row" className="space-y-2">
-						<div className="px-6 flex items-baseline justify-between">
-							<div>
-								<h2 className="text-sm font-bold uppercase tracking-wider text-sky-400">
-									Theme Palette
-								</h2>
-								<p className="text-xs text-neutral-400 mt-0.5">
-									Scroll to center to select your celestial and cockpit colorway
-								</p>
-							</div>
-							<span className="text-xs font-mono font-semibold text-neutral-300">
-								{previewTheme.name}
-							</span>
-						</div>
+			<IonContent
+				scrollY={false}
+				className="relative z-[1] select-none [--background:transparent]"
+			>
+				<div className="flex h-full w-full flex-col overflow-hidden">
+					<ErrorBoundary fallback={null}>
+						<LoadoutStage
+							archetypeId={selectedShipId}
+							themeId={selectedThemeId}
+							className="min-h-[220px] flex-1"
+						/>
+					</ErrorBoundary>
 
-						<div
-							ref={themeCarouselRef}
-							data-testid="theme-card-carousel"
-							onScroll={() =>
-								handleCarouselScroll(
-									themeCarouselRef.current,
-									STAR_POINTS_THEME_IDS,
-									selectedId => setSelectedThemeId(selectedId),
-								)
-							}
-							className="flex gap-4 overflow-x-auto snap-x snap-mandatory py-4 px-[calc(50vw-140px)] no-scrollbar scroll-smooth"
-						>
-							{STAR_POINTS_THEME_IDS.map((themeIdentifier, themeIndex) => {
-								const themeDefinition = STAR_POINTS_THEMES[themeIdentifier]
-								const isSelected = selectedThemeId === themeIdentifier
-
-								return (
-									<IonCard
-										key={themeIdentifier}
-										data-testid={`theme-card-${themeIdentifier}`}
-										data-selected={String(isSelected)}
-										button={true}
-										onClick={() =>
-											handleCardClick(
-												themeCarouselRef.current,
-												themeIndex,
-												themeIdentifier,
-												selectedId => setSelectedThemeId(selectedId),
-											)
-										}
-										className={`w-[280px] shrink-0 snap-center m-0 rounded-2xl transition-all duration-300 ${
-											isSelected
-												? 'border-2 border-sky-400 bg-neutral-900 shadow-2xl scale-100 ring-4 ring-sky-500/20'
-												: 'border border-neutral-800 bg-neutral-950/70 opacity-60 scale-95 hover:opacity-90'
-										}`}
+					<section
+						data-testid="loadout-celestial-row"
+						className="w-full shrink-0 border-b border-white/[0.08] bg-[#090b12]/80 px-4 py-3"
+					>
+						<div className="mx-auto grid max-w-xl grid-cols-6 gap-2">
+							{CELESTIAL_SHOWCASE_TIERS.map(celestial => (
+								<div
+									key={celestial.tier}
+									data-testid={`celestial-marquee-item-${celestial.tier}`}
+									className="flex flex-col items-center gap-1"
+								>
+									<div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/[0.06] bg-[#060911]">
+										<ErrorBoundary fallback={null}>
+											<PlanetAsset
+												size={30}
+												themeId={selectedThemeId}
+												enableAtmosphereGlow={false}
+												todo={{
+													id: `loadout-tier-${celestial.tier}`,
+													title: celestial.name,
+													starPoints: celestial.tier,
+												}}
+											/>
+										</ErrorBoundary>
+									</div>
+									<span
+										className="font-mono text-[10px] font-semibold leading-none"
+										style={{ color: previewTheme.starColors[celestial.tier] }}
 									>
-										<IonCardHeader className="pb-2">
-											<div className="flex items-center justify-between">
-												<IonCardTitle className="text-base font-bold text-white tracking-wide">
-													{themeDefinition.name}
-												</IonCardTitle>
-												{isSelected && (
-													<span className="text-[10px] font-mono font-semibold text-sky-300 bg-sky-950/90 border border-sky-400/40 px-2 py-0.5 rounded-full flex items-center gap-1">
-														<IonIcon icon={checkmarkCircleSharp} className="text-xs" />
-														Selected
-													</span>
-												)}
-											</div>
-											<IonCardSubtitle className="text-xs text-neutral-400 mt-1">
-												{themeDefinition.subtitle}
-											</IonCardSubtitle>
-										</IonCardHeader>
-
-										<IonCardContent className="pt-0">
-											<div className="grid grid-cols-6 gap-1.5 my-2">
-												{STAR_POINT_TIERS.map(starTier => (
-													<div key={starTier} className="flex flex-col items-center">
-														<span
-															className="w-full h-8 rounded-md shadow-sm border border-white/10"
-															style={{
-																backgroundColor: themeDefinition.starColors[starTier],
-															}}
-														/>
-														<span className="text-[10px] font-mono mt-1 text-neutral-300 font-semibold">
-															★{starTier}
-														</span>
-													</div>
-												))}
-											</div>
-
-											<div className="mt-3 pt-2 border-t border-neutral-800/80 flex items-center justify-between text-xs">
-												<span className="text-neutral-400">Hull Palette:</span>
-												<span className="text-neutral-200 font-medium flex items-center gap-1.5">
-													<span
-														className="w-2.5 h-2.5 rounded-full"
-														style={{
-															backgroundColor:
-																themeDefinition.shipPalette.secondaryTrimGreen,
-														}}
-													/>
-													{themeDefinition.shipPalette.name}
-												</span>
-											</div>
-										</IonCardContent>
-									</IonCard>
-								)
-							})}
+										{celestial.tier}
+									</span>
+								</div>
+							))}
 						</div>
 					</section>
 
-					<section data-testid="loadout-ship-row" className="space-y-2">
-						<div className="px-6 flex items-baseline justify-between">
-							<div>
-								<h2 className="text-sm font-bold uppercase tracking-wider text-amber-400">
-									Starship Archetype
-								</h2>
-								<p className="text-xs text-neutral-400 mt-0.5">
-									Scroll to center to select your whole starship hull
-								</p>
+					<section
+						data-testid="loadout-picker-dock"
+						className="flex w-full shrink-0 flex-col gap-3 bg-[#090b12]/90 pt-3 pb-4"
+					>
+						<div className="flex justify-center px-4">
+							<div
+								role="tablist"
+								aria-label="Loadout category"
+								className="inline-flex rounded-full border border-white/10 bg-[#0d101b] p-0.5"
+							>
+								<button
+									type="button"
+									role="tab"
+									aria-selected={activeTab === 'ship'}
+									data-testid="loadout-picker-tab-ship"
+									onClick={() => setActiveTab('ship')}
+									className={`rounded-full px-5 py-1.5 font-mono text-xs font-semibold tracking-wider uppercase transition ${
+										activeTab === 'ship'
+											? 'bg-white text-neutral-950 shadow-sm'
+											: 'bg-transparent text-neutral-400 hover:text-white'
+									}`}
+								>
+									Starship
+								</button>
+								<button
+									type="button"
+									role="tab"
+									aria-selected={activeTab === 'theme'}
+									data-testid="loadout-picker-tab-theme"
+									onClick={() => setActiveTab('theme')}
+									className={`rounded-full px-5 py-1.5 font-mono text-xs font-semibold tracking-wider uppercase transition ${
+										activeTab === 'theme'
+											? 'bg-white text-neutral-950 shadow-sm'
+											: 'bg-transparent text-neutral-400 hover:text-white'
+									}`}
+								>
+									Theme
+								</button>
 							</div>
-							<span className="text-xs font-mono font-semibold text-neutral-300">
-								{SHIP_SOCKET_MANIFESTS[selectedShipId]?.name}
-							</span>
 						</div>
 
-						<div
-							ref={shipCarouselRef}
-							data-testid="ship-card-carousel"
-							onScroll={() =>
-								handleCarouselScroll(
-									shipCarouselRef.current,
-									SHIP_ARCHETYPE_IDS,
-									selectedId => setSelectedShipId(selectedId),
-								)
-							}
-							className="flex gap-4 overflow-x-auto snap-x snap-mandatory py-4 px-[calc(50vw-140px)] no-scrollbar scroll-smooth"
-						>
-							{SHIP_ARCHETYPE_IDS.map((shipIdentifier, shipIndex) => {
-								const shipDefinition = SHIP_SOCKET_MANIFESTS[shipIdentifier]
-								const isSelected = selectedShipId === shipIdentifier
-
-								return (
-									<IonCard
-										key={shipIdentifier}
-										data-testid={`ship-card-${shipIdentifier}`}
-										data-selected={String(isSelected)}
-										button={true}
-										onClick={() =>
-											handleCardClick(
-												shipCarouselRef.current,
-												shipIndex,
-												shipIdentifier,
-												selectedId => setSelectedShipId(selectedId),
-											)
-										}
-										className={`w-[280px] shrink-0 snap-center m-0 rounded-2xl transition-all duration-300 ${
-											isSelected
-												? 'border-2 border-amber-400 bg-neutral-900 shadow-2xl scale-100 ring-4 ring-amber-500/20'
-												: 'border border-neutral-800 bg-neutral-950/70 opacity-60 scale-95 hover:opacity-90'
-										}`}
-									>
-										<IonCardHeader className="pb-1">
-											<div className="flex items-center justify-between">
-												<IonCardTitle className="text-base font-bold text-white tracking-wide">
-													{shipDefinition.name}
-												</IonCardTitle>
-												{isSelected && (
-													<span className="text-[10px] font-mono font-semibold text-amber-300 bg-amber-950/90 border border-amber-400/40 px-2 py-0.5 rounded-full flex items-center gap-1">
-														<IonIcon icon={checkmarkCircleSharp} className="text-xs" />
-														Selected
-													</span>
-												)}
-											</div>
-											<IonCardSubtitle className="text-xs text-amber-300/80 mt-0.5 font-medium">
-												{shipDefinition.roleLabel}
-											</IonCardSubtitle>
-										</IonCardHeader>
-
-										<IonCardContent className="pt-2">
-											<div className="flex items-center justify-center py-2 h-28 rounded-xl bg-gradient-to-b from-[#050b14] to-[#020509] border border-neutral-800/80 mb-2">
-												<ModularStarship
-													loadout={{
-														hullArchetype: shipIdentifier,
-													}}
-													themeId={selectedThemeId}
-													size={80}
-												/>
-											</div>
-
-											<p className="text-xs text-neutral-400 line-clamp-2 leading-relaxed">
-												{shipDefinition.description}
-											</p>
-										</IonCardContent>
-									</IonCard>
-								)
-							})}
-						</div>
-					</section>
-
-					<section data-testid="loadout-celestial-row" className="space-y-3 pt-2">
-						<div className="px-6 flex items-baseline justify-between">
-							<div>
-								<h2 className="text-sm font-bold uppercase tracking-wider text-indigo-400">
-									Celestial Hierarchy
-								</h2>
-								<p className="text-xs text-neutral-400 mt-0.5">
-									Infinitely scrolling cosmic bodies scaled by Star Points (Display only)
-								</p>
-							</div>
-							<span className="text-[11px] font-mono text-neutral-400">
-								★ 1 to ★ 13 pts
-							</span>
-						</div>
-
-						<div className="relative w-full overflow-hidden py-3 bg-neutral-950/40 border-y border-neutral-900 pointer-events-none select-none">
-							<div className="flex w-max animate-marquee gap-10">
-								{[...CELESTIAL_SHOWCASE_TIERS, ...CELESTIAL_SHOWCASE_TIERS].map(
-									(celestialItem, showcaseIndex) => {
-										const tierColor = previewTheme.starColors[celestialItem.tier]
+						{/* Fixed height prevents layout shift when switching between ship and theme tabs. */}
+						<div className="h-[112px] w-full">
+							{activeTab === 'ship' ? (
+								<div
+									ref={carouselRef}
+									data-testid="ship-card-carousel"
+									className="no-scrollbar flex h-full w-full snap-x snap-mandatory items-center gap-2.5 overflow-x-auto px-4"
+								>
+									{SHIP_ARCHETYPE_IDS.map(shipIdentifier => {
+										const shipDefinition = SHIP_SOCKET_MANIFESTS[shipIdentifier]
+										const isSelected = selectedShipId === shipIdentifier
 
 										return (
-											<div
-												key={`${celestialItem.tier}-${showcaseIndex}`}
-												data-testid={`celestial-marquee-item-${celestialItem.tier}`}
-												className="flex flex-col items-center justify-center shrink-0 w-32 text-center"
+											<button
+												key={shipIdentifier}
+												type="button"
+												data-testid={`ship-card-${shipIdentifier}`}
+												data-selected={String(isSelected)}
+												onClick={() => setDraftShipId(shipIdentifier)}
+												className={`flex h-[104px] w-32 shrink-0 snap-center flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-center transition first:ml-auto last:mr-auto ${
+													isSelected
+														? 'border-white/80 bg-white/[0.1] shadow-lg'
+														: 'border-white/[0.08] bg-[#0b0e16]/85 hover:border-white/25 hover:bg-white/[0.04]'
+												}`}
 											>
-												<div className="h-16 w-16 flex items-center justify-center drop-shadow-md mb-2">
-													<PlanetAsset
-														size={52}
-														themeId={selectedThemeId}
-														todo={{
-															id: `marquee-planet-${celestialItem.tier}-${showcaseIndex}`,
-															title: celestialItem.name,
-															starPoints: celestialItem.tier,
-														}}
-													/>
+												<div className="flex h-14 w-14 shrink-0 items-center justify-center">
+													<ErrorBoundary fallback={null}>
+														<ModularStarship
+															loadout={{ hullArchetype: shipIdentifier }}
+															themeId={selectedThemeId}
+															size={56}
+															turntableYawDegrees={30}
+															turntablePitchDegrees={34}
+															thrusterFrame={1}
+														/>
+													</ErrorBoundary>
 												</div>
-												<span
-													className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full border mb-1"
-													style={{
-														color: tierColor,
-														borderColor: `${tierColor}55`,
-														backgroundColor: `${tierColor}15`,
-													}}
-												>
-													★ {celestialItem.tier} {celestialItem.tier === 1 ? 'pt' : 'pts'}
+												<span className="w-full text-[11px] font-semibold leading-tight text-white">
+													{shipDefinition.name}
 												</span>
-												<span className="text-xs font-semibold text-neutral-200">
-													{celestialItem.name}
-												</span>
-												<span className="text-[10px] text-neutral-500 truncate max-w-[120px]">
-													{celestialItem.typeLabel}
-												</span>
-											</div>
+											</button>
 										)
-									},
-								)}
-							</div>
+									})}
+								</div>
+							) : (
+								<div
+									ref={carouselRef}
+									data-testid="theme-card-carousel"
+									className="no-scrollbar flex h-full w-full snap-x snap-mandatory items-center gap-2.5 overflow-x-auto px-4"
+								>
+									{STAR_POINTS_THEME_IDS.map(themeIdentifier => {
+										const themeDefinition = getStarPointsTheme(themeIdentifier)
+										const isSelected = selectedThemeId === themeIdentifier
+
+										return (
+											<button
+												key={themeIdentifier}
+												type="button"
+												data-testid={`theme-card-${themeIdentifier}`}
+												data-selected={String(isSelected)}
+												onClick={() => setDraftThemeId(themeIdentifier)}
+												className={`flex h-[104px] w-44 shrink-0 snap-center flex-col items-center justify-center gap-3 rounded-xl border px-3 py-2 text-center transition first:ml-auto last:mr-auto ${
+													isSelected
+														? 'border-white/80 bg-white/[0.1] shadow-lg'
+														: 'border-white/[0.08] bg-[#0b0e16]/85 hover:border-white/25 hover:bg-white/[0.04]'
+												}`}
+											>
+												<span className="line-clamp-1 w-full text-xs font-semibold text-white">
+													{themeDefinition.name}
+												</span>
+												<div className="flex items-center gap-1.5">
+													{STAR_POINT_TIERS.map(starTier => (
+														<span
+															key={starTier}
+															className="h-4 w-4 rounded-sm border border-white/15"
+															style={{
+																backgroundColor:
+																	themeDefinition.starColors[starTier],
+															}}
+														/>
+													))}
+												</div>
+											</button>
+										)
+									})}
+								</div>
+							)}
 						</div>
 					</section>
 				</div>
 			</IonContent>
 
-			<IonFooter className="ion-no-border bg-[#070b12] border-t border-neutral-800">
-				<IonToolbar className="[--background:#070b12] px-4 py-1.5">
-					<div className="flex items-center justify-between gap-3 max-w-5xl mx-auto w-full">
+			<IonFooter className="ion-no-border border-t border-white/10 bg-[#090b12]">
+				<IonToolbar className="[--background:#090b12] px-4 py-1">
+					<div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3">
 						<IonButton
 							routerLink="/home"
 							routerDirection="back"
 							fill="clear"
 							color="medium"
-							size="default"
+							size="small"
 						>
 							Cancel
 						</IonButton>
 
 						<IonButton
 							data-testid="loadout-save-button"
-							color="success"
-							size="default"
+							color="light"
+							size="small"
 							onClick={handleSave}
-							className="font-bold tracking-wide"
+							className="font-semibold"
 						>
-							<IonIcon icon={rocketSharp} slot="start" />
-							Save Loadout
+							{hasUnsavedChanges ? 'Save Changes' : 'Done'}
 						</IonButton>
 					</div>
 				</IonToolbar>

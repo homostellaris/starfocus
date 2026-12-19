@@ -35,7 +35,7 @@ interface ComponentCatalogItem {
 	title: string
 	subtitle: string
 	description: string
-	icon: any
+	icon: string
 	iconColor: string
 	badge: string
 	tags: string[]

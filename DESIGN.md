@@ -45,34 +45,36 @@ tokens:
         variable: "--ion-color-danger"
         role: "Sync errors, destructive operations, connection drops"
     starPoints:
+      # Dynamic defaults from Redshift Classic (`src/components/theme/starPointsThemes.ts`).
+      # Theme switches update --star-1..--star-13 on <html> at runtime.
       tier1:
         points: 1
-        hex: "#ff7878"
+        hex: "#fb7185"
         variable: "--star-1"
         description: "Initial entry tasks, quick habits, low friction items"
       tier2:
         points: 2
-        hex: "#f77baf"
+        hex: "#f472b6"
         variable: "--star-2"
         description: "Minor focused tasks, short errands, 15-minute bursts"
       tier3:
         points: 3
-        hex: "#5fbff7"
+        hex: "#e879f9"
         variable: "--star-3"
         description: "Standard work units, half-hour commits, daily priorities"
       tier5:
         points: 5
-        hex: "#e04573"
+        hex: "#a78bfa"
         variable: "--star-5"
         description: "Deep focus milestones, multi-step sub-goals, core deliverables"
       tier8:
         points: 8
-        hex: "#2068ef"
+        hex: "#60a5fa"
         variable: "--star-8"
         description: "Major project milestones, significant creative output"
       tier13:
         points: 13
-        hex: "#9a7bf7"
+        hex: "#38bdf8"
         variable: "--star-13"
         description: "Epic space journeys, transformative life achievements"
   components:
@@ -100,6 +102,10 @@ Unless there is an explicit and documented technical reason, all UI layouts, pag
 | Selects & Dropdowns | `<IonSelect>`, `<IonSelectOption>` | Native HTML `<select>` |
 | Form Controls | `<IonToggle>`, `<IonRange>`, `<IonInput>`, `<IonTextarea>` | Native HTML inputs |
 | Labels | `<IonLabel>` | Unslotted labels in Ionic items |
+
+### Full-Bleed Viewport Overlays
+
+Full-screen interactive layers (such as Arcade Mode's canvas) must mount directly inside `<IonPage>` with `fixed inset-0`, **not** inside `<IonContent>`. `<IonContent>`'s Shadow DOM clips fixed/absolute children below `<IonHeader>`, preventing edge-to-edge transitions when the header slides away.
 
 ### Component Workbench Architecture Guidelines
 

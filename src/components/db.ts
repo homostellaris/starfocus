@@ -100,6 +100,15 @@ export interface Visit {
 	date: Date
 }
 
+export interface Loadout {
+	id: string
+	shipId: string
+	themeId: string
+	updatedAt: Date
+	owner?: string
+	realmId?: string
+}
+
 export function resolveDatabaseUrl(): string {
 	return assertValidDatabaseUrl(
 		readEnvironment(() => process.env.PUBLIC_DATABASE_URL),
@@ -112,6 +121,7 @@ export class DexieStarfocus extends Dexie {
 	todayOrder!: DexieCloudTable<TodayOrder, 'todoId'>
 	wayfinderOrder!: DexieCloudTable<WayfinderOrder, 'todoId'>
 	lists!: Table<List>
+	loadout!: DexieCloudTable<Loadout, 'id'>
 	settings!: DexieCloudTable<Setting, 'key'>
 	starRoles: DexieCloudTable<StarRole, 'id'>
 	starRoleGroups: DexieCloudTable<StarRoleGroup, 'id'>
@@ -209,6 +219,19 @@ export class DexieStarfocus extends Dexie {
 		this.version(11).stores({
 			asteroidFieldOrder: '&todoId, order, snoozedUntil',
 			lists: 'type',
+			todayOrder: '&todoId, pickedDate',
+			wayfinderOrder: '&todoId, order, snoozedUntil',
+			settings: '&key',
+			starRoles: '@id, starRoleGroupId, title',
+			starRoleGroups: '@id, title',
+			starRolesOrder: '&starRoleId, order',
+			todos: '@id, createdAt, completedAt, starRole, title',
+			visits: '@id, todoId, date',
+		})
+		this.version(12).stores({
+			asteroidFieldOrder: '&todoId, order, snoozedUntil',
+			lists: 'type',
+			loadout: '&id, updatedAt',
 			todayOrder: '&todoId, pickedDate',
 			wayfinderOrder: '&todoId, order, snoozedUntil',
 			settings: '&key',

@@ -1,5 +1,6 @@
 import {
 	Children,
+	type CSSProperties,
 	Fragment,
 	isValidElement,
 	ReactNode,
@@ -36,12 +37,16 @@ export const Header = ({
 	title,
 	backHref,
 	hideActions = false,
+	headerClassName,
+	headerStyle,
 	toolbarClassName,
 	children,
 }: {
 	title: string
 	backHref?: string
 	hideActions?: boolean
+	headerClassName?: string
+	headerStyle?: CSSProperties
 	toolbarClassName?: string
 	children?: ReactNode
 }) => {
@@ -51,7 +56,10 @@ export const Header = ({
 	return (
 		<>
 			<LoginModal ui={ui} />
-			<IonHeader>
+			<IonHeader
+				className={headerClassName}
+				style={headerStyle}
+			>
 				<IonToolbar className={toolbarClassName}>
 					<div
 						className="ml-1"

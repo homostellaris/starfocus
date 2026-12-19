@@ -11,11 +11,20 @@ export default function Tracjectory({
 	orientation?: 'vertical' | 'horizontal'
 } & JSX.IntrinsicElements['div']) {
 	const { mode } = useMood()
-	const gradientColors = {
-		chill:
-			'bg-[linear-gradient(theme(colors.rose.400),theme(colors.pink.400),theme(colors.fuchsia.400),theme(colors.violet.400),theme(colors.indigo.400),theme(colors.blue.400))]',
-		hype: 'bg-[linear-gradient(theme(colors.blue.400),theme(colors.indigo.400),theme(colors.violet.400),theme(colors.fuchsia.400),theme(colors.pink.400),theme(colors.rose.400))]',
-	}
+	const safePosition = Number.isFinite(currentPosition) ? currentPosition : 0
+	const progressPixels = Math.max(0, safePosition + 28)
+	const gradientColors =
+		orientation === 'vertical'
+			? {
+					chill:
+						'bg-[linear-gradient(theme(colors.rose.400),theme(colors.pink.400),theme(colors.fuchsia.400),theme(colors.violet.400),theme(colors.indigo.400),theme(colors.blue.400))]',
+					hype: 'bg-[linear-gradient(theme(colors.blue.400),theme(colors.indigo.400),theme(colors.violet.400),theme(colors.fuchsia.400),theme(colors.pink.400),theme(colors.rose.400))]',
+				}
+			: {
+					chill:
+						'bg-[linear-gradient(90deg,theme(colors.rose.400),theme(colors.pink.400),theme(colors.fuchsia.400),theme(colors.violet.400),theme(colors.indigo.400),theme(colors.blue.400))]',
+					hype: 'bg-[linear-gradient(90deg,theme(colors.blue.400),theme(colors.indigo.400),theme(colors.violet.400),theme(colors.fuchsia.400),theme(colors.pink.400),theme(colors.rose.400))]',
+				}
 	const shadowColor = {
 		chill: 'shadow-cyan-500/80',
 		hype: 'shadow-rose-500/80',
@@ -25,11 +34,10 @@ export default function Tracjectory({
 		<>
 			<div
 				className={cn(
-					'bg-[linear-gradient(theme(colors.rose.400),theme(colors.pink.400),theme(colors.fuchsia.400),theme(colors.violet.400),theme(colors.indigo.400),theme(colors.blue.400))]',
-					'[mask-image:repeating-linear-gradient(180deg,black_0px,black_4px,transparent_4px,transparent_10px)]',
+					gradientColors.chill,
 					orientation === 'vertical'
-						? 'top-0 bottom-0 min-h-full h-full w-[2px]'
-						: 'left-0 right-0 min-w-full w-full h-[2px]',
+						? '[mask-image:repeating-linear-gradient(180deg,black_0px,black_4px,transparent_4px,transparent_10px)] top-0 bottom-0 min-h-full h-full w-[2px]'
+						: '[mask-image:repeating-linear-gradient(90deg,black_0px,black_4px,transparent_4px,transparent_10px)] left-0 right-0 min-w-full w-full h-[2px]',
 					className,
 				)}
 			></div>
@@ -46,12 +54,12 @@ export default function Tracjectory({
 					orientation === 'vertical'
 						? {
 								top: 0,
-								height: `${Math.max(0, currentPosition + 28)}px`,
-						  }
+								height: `${progressPixels}px`,
+							}
 						: {
 								left: 0,
-								width: `${Math.max(0, currentPosition + 28)}px`,
-						  }
+								width: `${progressPixels}px`,
+							}
 				}
 			></div>
 		</>
