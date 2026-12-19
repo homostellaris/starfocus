@@ -5,7 +5,7 @@ import {
 	type StarPointsThemeId,
 	getActiveStarPointsThemeId,
 } from '../theme/starPointsThemes'
-import { getAdditiveGlowBitmap } from './planets'
+import { getAdditiveGlowBitmap } from './celestial'
 import {
 	STARSHIP_BITMAP_RESOLUTION,
 	bakeStarshipBitmap,

@@ -38,12 +38,12 @@ import {
 import dayjs from 'dayjs'
 import ErrorBoundary from '../ErrorBoundary'
 import { Header } from '../shared/Header'
-import PlanetAsset from '../renderer/PlanetCanvas'
+import PlanetAsset from '../renderer/CelestialCanvas'
 import {
 	CELESTIAL_CLASS_LABELS,
 	CELESTIAL_POINT_TIERS,
 	generateProceduralPlanetSpec,
-} from '../renderer/planets'
+} from '../renderer/celestial'
 import {
 	STAR_POINTS_THEME_IDS,
 	type StarPointsThemeId,

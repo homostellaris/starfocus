@@ -24,11 +24,11 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import ErrorBoundary from '../ErrorBoundary'
 import ModularStarship from '../renderer/StarshipCanvas'
-import PlanetAsset from '../renderer/PlanetCanvas'
+import PlanetAsset from '../renderer/CelestialCanvas'
 import {
 	CELESTIAL_CLASS_LABELS,
 	resolveCelestialClass,
-} from '../renderer/planets'
+} from '../renderer/celestial'
 import { SHIP_ARCHETYPE_LIST, SHIP_CATALOG } from '../renderer/ships'
 import { Header } from '../shared/Header'
 import {

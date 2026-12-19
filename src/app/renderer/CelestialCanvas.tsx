@@ -11,13 +11,13 @@ import {
 	bakePlanetBitmap,
 	generateProceduralPlanetSpec,
 	getAdditiveGlowBitmap,
-} from './planets'
+} from './celestial'
 import type {
 	BiomePaletteId,
 	CelestialClass,
 	PlanetBakeMetrics,
 	ProceduralPlanetSpec,
-} from './planets'
+} from './celestial'
 
 export interface CelestialBodyProps {
 	todo: Pick<Todo, 'id' | 'title' | 'starPoints' | 'starRole'>

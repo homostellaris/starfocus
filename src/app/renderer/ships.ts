@@ -12,7 +12,7 @@ import {
 	parseHexToRgbTuple,
 	quantizeAngleDegrees,
 } from './math'
-import { getAdditiveGlowBitmap } from './planets'
+import { getAdditiveGlowBitmap } from './celestial'
 import {
 	type IsometricCamera,
 	type PixelRamp,

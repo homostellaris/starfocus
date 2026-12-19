@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import PlanetAsset from '../renderer/PlanetCanvas'
+import PlanetAsset from '../renderer/CelestialCanvas'
 import { cn } from '../shared/cn'
 import { StarRoleIcon } from '../starRoles/Icon'
 import type { StarRole, Todo } from '../db'

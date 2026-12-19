@@ -6,8 +6,8 @@ import {
 	generateProceduralPlanetSpec,
 	resolveBiomePalette,
 	resolveCelestialClass,
-} from './planets'
-import PlanetAsset, { CelestialBody } from './PlanetCanvas'
+} from './celestial'
+import PlanetAsset, { CelestialBody } from './CelestialCanvas'
 
 test('resolveCelestialClass maps each Fibonacci starPoints tier (1, 2, 3, 5, 8, 13) to a distinct celestial body class', () => {
 	expect(resolveCelestialClass(1)).toBe('asteroid')

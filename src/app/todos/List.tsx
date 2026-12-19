@@ -23,7 +23,7 @@ import {
 } from 'react'
 import { cn } from '../shared/cn'
 import ErrorBoundary from '../ErrorBoundary'
-import PlanetAsset from '../renderer/PlanetCanvas'
+import PlanetAsset from '../renderer/CelestialCanvas'
 import { StarRoleIcon } from '../starRoles/Icon'
 import starScale from '../shared/starScale'
 import type { StarRole, Todo as TodoType, Visit, WayfinderMeta } from '../db'

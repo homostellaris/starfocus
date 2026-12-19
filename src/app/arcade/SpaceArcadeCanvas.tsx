@@ -7,7 +7,7 @@ import {
 	type StarPointsThemeId,
 	useStarPointsTheme,
 } from '../theme/starPointsThemes'
-import { bakePlanetBitmap } from '../renderer/planets'
+import { bakePlanetBitmap } from '../renderer/celestial'
 import {
 	type ShipLoadoutConfig,
 	paintModularShipToContext,

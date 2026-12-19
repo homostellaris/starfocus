@@ -1,5 +1,5 @@
 import React, { type Dispatch, type RefObject, type SetStateAction, useEffect, useRef, useState } from 'react'
-import PlanetCanvas from '../../renderer/PlanetCanvas'
+import PlanetCanvas from '../../renderer/CelestialCanvas'
 import Starship from '../../loadout/Starship'
 import { useWindowSize } from './useWindowResize'
 import type { Todo } from '../../db'

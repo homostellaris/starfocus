@@ -25,7 +25,7 @@ import {
 } from 'ionicons/icons'
 import React, { useState } from 'react'
 import ModularStarship from '../renderer/StarshipCanvas'
-import PlanetAsset from '../renderer/PlanetCanvas'
+import PlanetAsset from '../renderer/CelestialCanvas'
 import { formatRgbToHex, parseHexToRgbTuple } from '../renderer/math'
 import ErrorBoundary from '../ErrorBoundary'
 import {

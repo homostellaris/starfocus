@@ -12,7 +12,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { useHistory, useLocation } from 'react-router-dom'
 import ErrorBoundary from '../ErrorBoundary'
 import ModularStarship from '../renderer/StarshipCanvas'
-import PlanetAsset from '../renderer/PlanetCanvas'
+import PlanetAsset from '../renderer/CelestialCanvas'
 import {
 	SHIP_ARCHETYPE_IDS,
 	SHIP_SOCKET_MANIFESTS,

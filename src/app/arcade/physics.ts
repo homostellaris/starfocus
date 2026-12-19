@@ -8,7 +8,7 @@ import {
 import {
 	type ProceduralPlanetSpec,
 	generateProceduralPlanetSpec,
-} from '../renderer/planets'
+} from '../renderer/celestial'
 
 export const MIN_SLINGSHOT_PULL_DISTANCE_PX = 18
 export const MAX_SLINGSHOT_PULL_DISTANCE_PX = 140

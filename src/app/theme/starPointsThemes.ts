@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { formatRgbToHex, parseHexToRgbTuple } from '../renderer/math'
-import type { BiomePalette, BiomePaletteId } from '../renderer/planets'
+import type { BiomePalette, BiomePaletteId } from '../renderer/celestial'
 import type { ShipColorPalette, ShipSkinId } from '../renderer/ships'
 
 export type BuiltInStarPointsThemeId =
