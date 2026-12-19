@@ -47,9 +47,9 @@ export async function prerenderStaticRoutes(outputDirectory: string) {
 		{ default: DocsRouter },
 		{ docPages, docRouteComponents },
 	] = await Promise.all([
-		import('../src/pages/Landing'),
-		import('../src/pages/Privacy'),
-		import('../src/pages/AccountDelete'),
+		import('../src/site/Landing'),
+		import('../src/site/Privacy'),
+		import('../src/site/AccountDelete'),
 		import('../src/docs/DocsRouter'),
 		import('../src/docs/registry.generated'),
 	])

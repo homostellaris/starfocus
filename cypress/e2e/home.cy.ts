@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import { Potodo } from '../../src/components/db'
+import { Potodo } from '../../src/app/db'
 
 beforeEach(() => {
 	cy.resetDatabase()

@@ -11,6 +11,17 @@
 	"rules": {
 		"react/react-in-jsx-scope": "off",
 		"react/only-export-components": ["warn", { "allowConstantExport": true }],
+		"no-restricted-imports": [
+			"error",
+			{
+				"patterns": [
+					{
+						"group": ["@/components/*", "*/components/*", "*/pages/*"],
+						"message": "Organize modules under src/site/, src/docs/, src/mood/, or src/app/<feature>/ instead of components/ or pages/."
+					}
+				]
+			}
+		],
 		"typescript/no-explicit-any": "off",
 		"no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }]
 	}

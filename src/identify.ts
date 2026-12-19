@@ -1,6 +1,6 @@
 import posthog from 'posthog-js'
 import { POSTHOG_CONSENT_KEY } from './instrumentation'
-import { db } from './components/db'
+import { db } from './app/db'
 
 export default function identifyOnLoad() {
 	let wasLoggedIn = false

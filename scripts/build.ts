@@ -46,7 +46,7 @@ async function runBuild() {
 		setup(build) {
 			if (buildNodeEnvironment === 'development') return
 			build.onLoad(
-				{ filter: /\/src\/components\/dev\/seedDevData\.ts$/ },
+				{ filter: /\/src\/app\/dev\/seedDevData\.ts$/ },
 				() => ({
 					contents: `
 export function isDevelopmentEnvironment() { return false }

@@ -3,15 +3,15 @@ import { BrowserRouter, Redirect, Route, Switch } from 'react-router-dom'
 import { Capacitor } from '@capacitor/core'
 import { Analytics } from '@vercel/analytics/react'
 import { mountVercelToolbar } from '@vercel/toolbar'
-import Landing from './pages/Landing'
-import Privacy from './pages/Privacy'
-import AccountDelete from './pages/AccountDelete'
-import OpenGraph from './pages/OpenGraph'
+import Landing from './site/Landing'
+import Privacy from './site/Privacy'
+import AccountDelete from './site/AccountDelete'
+import OpenGraph from './site/OpenGraph'
 import DocsRouter from './docs/DocsRouter'
-import ErrorBoundary from './components/ErrorBoundary'
+import ErrorBoundary from './app/ErrorBoundary'
 import { readEnvironment } from './readEnvironment'
 
-const IonicApp = lazy(() => import('./components/App'))
+const IonicApp = lazy(() => import('./app/App'))
 
 const isNotProduction =
 	readEnvironment(

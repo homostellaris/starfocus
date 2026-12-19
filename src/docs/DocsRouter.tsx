@@ -1,6 +1,6 @@
 import { Redirect, useLocation } from 'react-router-dom'
 import { MDXProvider } from '@mdx-js/react'
-import Nav from '../components/common/Nav'
+import Nav from '../site/Nav'
 import { DocsSidebar } from './DocsSidebar'
 import { useMDXComponents } from './mdx-components'
 import { docPages, docRouteComponents } from './registry.generated'

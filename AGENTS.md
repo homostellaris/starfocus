@@ -9,15 +9,25 @@
 - Unit & component tests: `bun run unit` (`bun test` + HappyDOM + Testing Library)
 - Integration E2E tests: `bun run integration` (Cypress Chromium)
 
-## Module Organization & HMR
+## Module Organization, Naming & HMR
 
-- **Prefer fewer, concept-named modules:** Only split code into a new module when it needs to be shared by more than one other module (inline single-consumer helpers privately instead). The only exception is separating large pure data definitions (like `visuals/shipMeshes.ts`) from rendering logic.
+- **Functional map matching calling hierarchy:** Organize `src/` so a diff of file paths reads like a high-signal map of user-facing features:
+  - `src/site/` — public/prerendered pages (`Landing`, `Privacy`, `AccountDelete`, `OpenGraph`, `Nav`). Keep free of Ionic and Dexie.
+  - `src/docs/` — public MDX docs (build-time registry) and `Callout.tsx`.
+  - `src/mood/` — SSR-safe mood components shared by both `src/site/` and `src/app/`.
+  - `src/app/` — lazy-loaded Ionic app shell organized by user feature (`home/`, `home/journey/`, `loadout/`, `renderer/`, `arcade/`, `theme/`, `todos/`, `starRoles/`, `search/`, `settings/`, `export/`, `notes/obsidian/`, `constellation/`, `duplicates/`, `auth/`, `dev/`, and genuinely cross-feature `shared/`).
+  - Do not reintroduce catch-all `components/` or `pages/` folders.
+- **Prefer fewer, concept-named modules:** Only split code into a new module when it needs to be shared by more than one other module (inline single-consumer helpers privately instead). The only exception is separating large pure data definitions (like `renderer/shipMeshes.ts`) or build-stripped modules (`dev/seedDevData.ts`) from rendering logic.
+- **File naming rules:**
+  - Never use `index.ts` or `index.tsx` for real modules or barrel re-exports — keep direct imports so calling hierarchy stays obvious.
+  - Use `PascalCase.tsx` for React UI and `camelCase.ts` for pure logic/state, named after the main export/concept.
+  - Drop redundant parent folder prefixes inside filenames (e.g. `todos/ActionSheet.tsx`, `todos/Chip.tsx`, `starRoles/Icon.tsx`).
 - **Keep `.tsx` files as clean React Fast Refresh boundaries** (enforced by `react/only-export-components` in `.oxlintrc.json`): export only React components from `.tsx` files. Put shared pure functions, constants, hooks, and React contexts in `.ts` files so Bun HMR preserves component state instead of falling back to full page reloads.
 
 ## Architecture & Routing
 
 - **Procedural visual assets:** Read `docs/procedural-visual-assets.md` before modifying ships, planets, starfield, or arcade visuals. Ships and planets use a zero-dependency CPU 3D/ray-sphere rasteriser with LRU-cached `<canvas>` bitmaps — do not introduce WebGL/Three.js without explicit discussion.
-- **Top-level SPA routes:** Register every new top-level route in **both** `src/components/App.tsx` (inside `<Switch>`) and `scripts/dev.ts` (`routes`), otherwise direct reloads return 404 in Bun dev mode.
+- **Top-level SPA routes:** Register every new top-level route in **both** `src/app/App.tsx` (inside `<Switch>`) and `scripts/dev.ts` (`routes`), otherwise direct reloads return 404 in Bun dev mode.
 
 ## Dexie Cloud & Persistence
 

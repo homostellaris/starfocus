@@ -28,8 +28,8 @@
       "@/styles/*": [
         "./src/styles/*"
       ],
-      "@/components/*": [
-        "./src/components/*"
+      "@/docs/*": [
+        "./src/docs/*"
       ]
     }
   },
